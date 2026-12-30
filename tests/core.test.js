@@ -17,7 +17,7 @@ test("defaults use Bing, the winter lake backdrop and four starter shortcuts", (
   assert.equal(core.SCENES.winter.name, "雪湖");
   assert.equal(core.SCENES.winter.image, "assets/wallpapers/winter-lake.webp");
   assert.match(core.SCENES.winter.preview, /winter-lake-thumb\.webp/);
-  assert.equal(Object.keys(core.SCENES).length, 15);
+  assert.equal(Object.keys(core.SCENES).length, 16);
   assert.equal(settings.glassBlur, 26);
   assert.equal(settings.showQuote, true);
   assert.equal(settings.searchSuggestions, true);
@@ -162,7 +162,7 @@ test("v1 aurora defaults migrate to snow lake, later aurora choices stay", () =>
   assert.equal(core.normalizeSettings({ scene: "aurora" }).scene, "aurora");
 });
 
-test("five photo presets, three anime scenes, three live wallpapers and four gradients are available", () => {
+test("five photo presets, four anime scenes, three live wallpapers and four gradients are available", () => {
   assert.deepEqual(Object.keys(core.SCENES), [
     "winter",
     "forest",
@@ -178,7 +178,8 @@ test("five photo presets, three anime scenes, three live wallpapers and four gra
     "dusk",
     "anime-hills",
     "anime-coast",
-    "anime-night"
+    "anime-night",
+    "magnolia-court"
   ]);
   const entries = Object.entries(core.SCENES);
   const photos = entries.filter(([, scene]) => Boolean(scene.image) && !scene.anime);
@@ -186,7 +187,7 @@ test("five photo presets, three anime scenes, three live wallpapers and four gra
   const live = entries.filter(([, scene]) => Boolean(scene.live));
   const gradients = entries.filter(([, scene]) => !scene.image && !scene.live);
   assert.equal(photos.length, 5);
-  assert.equal(anime.length, 3);
+  assert.equal(anime.length, 4);
   assert.equal(live.length, 3);
   assert.equal(gradients.length, 4);
   assert.equal(core.DEFAULT_SETTINGS.scene, "winter");
@@ -217,20 +218,26 @@ test("five photo presets, three anime scenes, three live wallpapers and four gra
     assert.equal(core.getSceneType(key), "photo");
   }
   for (const [key, scene] of anime) {
-    assert.ok(Array.from(scene.name).length === 2, `anime scene name should be two Chinese chars: ${key}`);
-    assert.ok(/^[\u4e00-\u9fff]{2}$/.test(scene.name), `anime scene name is not pure Chinese: ${key}`);
+    // Earlier anime scenes use two-character names (樱丘/汐岸/星湖); 玉兰庭 is
+    // three characters. Both must be pure Chinese, 2-4 characters.
+    const nameLength = Array.from(scene.name).length;
+    assert.ok(nameLength >= 2 && nameLength <= 4, `anime scene name length out of range: ${key}`);
+    assert.ok(/^[\u4e00-\u9fff]{2,4}$/.test(scene.name), `anime scene name is not pure Chinese: ${key}`);
     assert.equal(core.getSceneType(key), "anime");
     assert.equal(core.getSceneGroup(key), "anime");
     assert.equal(scene.group, "anime");
-    assert.ok(scene.anime === "hills" || scene.anime === "coast" || scene.anime === "night", `bad anime fx key: ${key}`);
+    assert.ok(
+      scene.anime === "hills" || scene.anime === "coast" || scene.anime === "night" || scene.anime === "magnolia",
+      `bad anime fx key: ${key}`
+    );
     assert.ok(fs.existsSync(path.join(__dirname, "..", scene.image)), `missing anime image: ${scene.image}`);
     const preview = /url\("([^"]+)"\)/.exec(scene.preview);
     assert.ok(preview && preview[1].endsWith("-thumb.webp"), `bad anime thumbnail path: ${key}`);
     assert.ok(fs.existsSync(path.join(__dirname, "..", preview[1])), `missing anime thumbnail: ${key}`);
     assert.equal(core.normalizeSettings({ scene: key }).scene, key);
   }
-  assert.deepEqual(anime.map(([key]) => key), ["anime-hills", "anime-coast", "anime-night"]);
-  assert.deepEqual(anime.map(([, scene]) => scene.anime), ["hills", "coast", "night"]);
+  assert.deepEqual(anime.map(([key]) => key), ["anime-hills", "anime-coast", "anime-night", "magnolia-court"]);
+  assert.deepEqual(anime.map(([, scene]) => scene.anime), ["hills", "coast", "night", "magnolia"]);
   for (const [key] of live) {
     assert.equal(core.getSceneGroup(key), "live");
   }
@@ -586,10 +593,10 @@ test("live wallpaper quality controller lowers frame rate on slow frames and low
   assert.ok(Math.abs(q.interval() - lw.FRAME_INTERVALS.full) < 1e-6);
 });
 
-test("anime ambient fx module exposes the three scene effects and a frame-rate controller", () => {
+test("anime ambient fx module exposes the four scene effects and a frame-rate controller", () => {
   const fx = require("../lib/anime-fx.js");
-  assert.deepEqual(fx.EFFECT_KEYS, ["hills", "coast", "night", "title"]);
-  for (const key of ["hills", "coast", "night"]) {
+  assert.deepEqual(fx.EFFECT_KEYS, ["hills", "coast", "night", "magnolia", "title"]);
+  for (const key of ["hills", "coast", "night", "magnolia"]) {
     assert.equal(fx.hasEffect(key), true, `missing anime fx: ${key}`);
   }
   assert.equal(fx.hasEffect("nonexistent"), false);
@@ -633,4 +640,294 @@ test("notes and rotation helpers stay within limits", () => {
   assert.equal(imported.settings.showNotes, true);
   assert.equal(imported.settings.rotateWallpaper, true);
   assert.equal(imported.settings.rotateInterval, 60);
+});
+
+/* ------------------------------------------------------------------ */
+/* v0.11: 「玉兰庭」 magnolia-court                                      */
+/* ------------------------------------------------------------------ */
+
+/** Relative luminance (WCAG 2.x) of an sRGB colour. */
+function relativeLuminance([r, g, b]) {
+  const lin = (c) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** Reads the custom properties of one `html[data-scene="key"] { … }` block. */
+function readSceneVars(css, key) {
+  const start = css.indexOf('html[data-scene="' + key + '"] {');
+  assert.ok(start >= 0, `missing css block for ${key}`);
+  const lineEnd = css.indexOf("\n}", start);
+  const block = css.slice(start, lineEnd);
+  const vars = {};
+  for (const match of block.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) {
+    vars[match[1]] = match[2].trim();
+  }
+  return vars;
+}
+
+/** A tiny deterministic 2D context that records draw calls. */
+function makeFakeCanvasContext(log) {
+  const ctx = {
+    globalAlpha: 1,
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineCap: "butt",
+    setTransform() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    fillRect(...args) {
+      log.push({ op: "fillRect", alpha: ctx.globalAlpha, args });
+    },
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    bezierCurveTo() {},
+    quadraticCurveTo() {},
+    arc() {},
+    ellipse() {},
+    fill() {},
+    stroke() {},
+    closePath() {},
+    save() {},
+    restore() {},
+    translate() {},
+    rotate() {},
+    scale() {},
+    drawImage(...args) {
+      log.push({ op: "drawImage", alpha: ctx.globalAlpha, args });
+    },
+    clearRect() {}
+  };
+  return ctx;
+}
+
+/**
+ * Loads lib/anime-fx.js in a fresh VM context with a fake DOM canvas so the
+ * real builder + drawer + loop state machine can be exercised without a
+ * browser. Returns helpers for driving rAF frames.
+ */
+function loadAnimeFxHarness() {
+  const vm = require("node:vm");
+  const state = {
+    log: [],
+    frames: [],
+    motionReduce: false,
+    visibility: []
+  };
+  function fakeCanvas() {
+    const canvas = {
+      width: 0,
+      height: 0,
+      dataset: {},
+      style: {},
+      addEventListener() {},
+      removeEventListener() {},
+      getContext: () => makeFakeCanvasContext(state.log),
+      getBoundingClientRect: () => ({ width: 640, height: 360 })
+    };
+    return canvas;
+  }
+  const serverWindow = {
+    innerWidth: 640,
+    innerHeight: 360,
+    devicePixelRatio: 1,
+    matchMedia: () => ({
+      get matches() {
+        return state.motionReduce;
+      },
+      addEventListener() {},
+      removeEventListener() {}
+    }),
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  const serverDocument = {
+    get hidden() {
+      return state.hidden;
+    },
+    addEventListener(type, fn) {
+      state.visibility.push(fn);
+    },
+    removeEventListener() {},
+    createElement: () => fakeCanvas()
+  };
+  const sandbox = {
+    window: serverWindow,
+    document: serverDocument,
+    devicePixelRatio: 1,
+    requestAnimationFrame: (fn) => {
+      state.frames.push(fn);
+      return state.frames.length;
+    },
+    cancelAnimationFrame: () => {}
+  };
+  const source =
+    fs.readFileSync(path.join(__dirname, "..", "lib", "anime-fx.js"), "utf8") +
+    "\n;this.__api = MirageAnimeFx;";
+  vm.runInNewContext(source, sandbox, { filename: "anime-fx.js" });
+  return { api: sandbox.__api, state, serverDocument };
+}
+
+test("magnolia-court scene is registered in the anime group, cycle and rotation", () => {
+  const scene = core.SCENES["magnolia-court"];
+  assert.ok(scene, "missing magnolia-court scene");
+  assert.equal(scene.name, "玉兰庭");
+  assert.equal(scene.image, "assets/wallpapers/magnolia-court.webp");
+  assert.equal(scene.preview, 'url("assets/wallpapers/magnolia-court-thumb.webp")');
+  assert.equal(scene.anime, "magnolia");
+  assert.equal(scene.group, "anime");
+  assert.equal(core.getSceneType("magnolia-court"), "anime");
+  assert.equal(core.getSceneGroup("magnolia-court"), "anime");
+  assert.equal(core.normalizeSettings({ scene: "magnolia-court" }).scene, "magnolia-court");
+
+  // The scene sits at the end of the anime block, right after 星湖 and just
+  // before the wrap back to the first scene, so the "换一张风景" cycle and
+  // the auto rotation reach it in the same order the settings grid lists it.
+  const keys = Object.keys(core.SCENES);
+  const magnoliaIndex = keys.indexOf("magnolia-court");
+  assert.equal(magnoliaIndex, keys.indexOf("anime-night") + 1);
+  assert.equal(keys[(magnoliaIndex + 1) % keys.length], keys[0]);
+  const animeKeys = keys.filter((key) => core.getSceneGroup(key) === "anime");
+  assert.equal(animeKeys[animeKeys.length - 1], "magnolia-court");
+  assert.equal(core.getSceneGroup(keys[magnoliaIndex - 1]), "anime");
+
+  // The wallpaper and its thumbnail ship with the extension (no remote URL).
+  const root = path.join(__dirname, "..");
+  const imagePath = path.join(root, scene.image);
+  const thumbPath = path.join(root, "assets/wallpapers/magnolia-court-thumb.webp");
+  assert.ok(fs.existsSync(imagePath), "missing magnolia-court.webp");
+  assert.ok(fs.existsSync(thumbPath), "missing magnolia-court-thumb.webp");
+  assert.ok(fs.statSync(imagePath).size > 80 * 1024);
+  assert.ok(fs.statSync(thumbPath).size > 8 * 1024);
+  const head = fs.readFileSync(imagePath).subarray(0, 12).toString("ascii");
+  assert.equal(head.slice(0, 4), "RIFF");
+  assert.equal(head.slice(8, 12), "WEBP");
+
+  // Old saved settings keep working: previous choices are not rewritten.
+  const oldSettings = core.normalizeSettings({ version: 4, scene: "anime-night" });
+  assert.equal(oldSettings.scene, "anime-night");
+  assert.equal(oldSettings.version, 4);
+  const imported = core.parseImportPayload(
+    JSON.stringify({ app: "mirage-startpage", kind: "settings", settings: { scene: "magnolia-court" } })
+  );
+  assert.equal(imported.ok, true);
+  assert.equal(imported.settings.scene, "magnolia-court");
+});
+
+test("magnolia-court effect draws petals, wall light, sky halo and honours motion, reduced motion and hidden pages", () => {
+  const { api, state } = loadAnimeFxHarness();
+  const fx = api.createAnimeFx({
+    width: 0,
+    height: 0,
+    dataset: {},
+    style: {},
+    getContext: () => makeFakeCanvasContext(state.log),
+    getBoundingClientRect: () => ({ width: 640, height: 360 })
+  });
+  state.hidden = false;
+  fx.setScene("magnolia");
+  assert.equal(fx.getScene(), "magnolia");
+  assert.equal(fx.getState().scene, "magnolia");
+  assert.equal(fx.getState().state, "playing");
+  assert.ok(state.frames.length > 0, "loop should be scheduled");
+
+  // First frame: the drawer should have painted halos, wall patches, breeze
+  // zones and petals — with more than one distinct layer per frame.
+  let clock = 1000;
+  const step = (ms) => {
+    clock += ms;
+    const fn = state.frames.shift();
+    assert.ok(fn, "no frame scheduled");
+    fn(clock);
+  };
+  step(0);
+  step(40);
+  const drawn = state.log.filter((entry) => entry.op === "drawImage");
+  assert.ok(drawn.length >= 12, `expected a full layer stack, got ${drawn.length} sprites`);
+  // Petals are 48px sprites; halos and wall patches are 128-192px glows.
+  const sizes = drawn.map((entry) => entry.args[3]);
+  assert.ok(sizes.some((w) => w > 200), "sky halo should be a large soft sprite");
+  assert.ok(sizes.some((w) => w > 60 && w < 200), "wall patches should be mid-size soft sprites");
+  assert.ok(sizes.every((w) => w > 0), "sprite widths must be positive");
+
+  // The loop advances elapsed time (30fps capped by the quality controller).
+  const before = fx.getState().elapsed;
+  step(40);
+  assert.ok(fx.getState().elapsed > before, "elapsed should advance between frames");
+
+  // prefers-reduced-motion: the loop stops and the status falls back to static.
+  state.motionReduce = true;
+  fx.setMotion(true);
+  assert.equal(fx.getState().state, "static");
+  state.motionReduce = false;
+  fx.setMotion(false);
+  assert.equal(fx.getState().state, "static");
+  fx.setMotion(true);
+  assert.equal(fx.getState().state, "playing");
+
+  // Page hidden pauses the loop; becoming visible resumes it.
+  state.hidden = true;
+  state.visibility.forEach((fn) => fn());
+  assert.equal(fx.getState().state, "static");
+  state.hidden = false;
+  state.visibility.forEach((fn) => fn());
+  assert.equal(fx.getState().state, "playing");
+  fx.destroy();
+});
+
+test("magnolia-court css tunes bright-wall legibility and only animates transform/opacity", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "newtab.css"), "utf8");
+  const vars = readSceneVars(css, "magnolia-court");
+  assert.equal(vars["scene-photo"], 'url("assets/wallpapers/magnolia-court.webp")');
+  assert.ok(Number(vars["photo-duration"].replace("s", "")) >= 50, "slow camera drift expected");
+  assert.ok(Number(vars["scene-drift-scale"]) > 1.04, "lens drift needs overscan to avoid edges");
+  // The top eave and the bottom white wall both need a stronger veil than
+  // the teal sky where the clock and search sit.
+  const v = [1, 2, 3, 4, 5, 6].map((n) => Number(vars["veil-" + n]));
+  assert.ok(v[0] >= 0.45, "top eave needs a dark veil");
+  assert.ok(v[5] >= 0.5, "white wall needs a stronger veil");
+  assert.ok(v[2] <= v[0] && v[2] <= v[5], "sky veil should stay lighter than the extremes");
+  const card = /rgba\((\d+),\s*(\d+),\s*(\d+),\s*([0-9.]+)\)/.exec(vars["scene-card-base"]);
+  assert.ok(card, "scene-card-base should be an rgba glass tint");
+  // Card tint luminance is deep enough that white text keeps contrast on
+  // the bright white wall.
+  assert.ok(relativeLuminance([+card[1], +card[2], +card[3]]) < 0.05);
+  assert.ok(Number(card[4]) >= 0.42, "frosted cards need a darker base on a bright scene");
+
+  // The scene-specific shade adds extra weight near the eave and the wall.
+  const shadeStart = css.indexOf('html[data-scene="magnolia-court"][data-scene-type="anime"] .scene-shade {');
+  assert.ok(shadeStart >= 0, "missing magnolia scene-shade rule");
+  const shadeBlock = css.slice(shadeStart, css.indexOf("}", shadeStart));
+  assert.match(shadeBlock, /var\(--veil-1, 0\.52\)/);
+  assert.match(shadeBlock, /var\(--veil-6, 0\.68\)/);
+  assert.match(shadeBlock, /top|180deg/);
+
+  // The settings thumbnail preview borrows the same effect key, so the
+  // 玉兰庭 tile in the settings grid gets its live mini canvas.
+  const animeGrid = /\.scene-grid--anime\s*\{([^}]*)\}/.exec(css);
+  assert.ok(animeGrid, "missing .scene-grid--anime rule");
+  assert.match(animeGrid[1], /repeat\(4,\s*minmax\(0,\s*1fr\)\)/, "4 anime scenes should fill one row");
+
+  // Every keyframe in the stylesheet only animates transform/opacity.
+  for (const match of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+    const bodyStart = match.index + match[0].length;
+    let depth = 1;
+    let cursor = bodyStart;
+    while (depth > 0 && cursor < css.length) {
+      if (css[cursor] === "{") depth += 1;
+      else if (css[cursor] === "}") depth -= 1;
+      cursor += 1;
+    }
+    const body = css.slice(bodyStart, cursor - 1);
+    const props = new Set();
+    for (const prop of body.matchAll(/([a-z-]+)\s*:/g)) props.add(prop[1]);
+    const allowed = new Set(["transform", "opacity", "background-position"]);
+    for (const prop of props) {
+      assert.ok(allowed.has(prop), `@keyframes ${match[1]} animates non-composited property ${prop}`);
+    }
+  }
 });
