@@ -12,8 +12,8 @@ test("defaults use Bing, the winter lake backdrop and four starter shortcuts", (
   assert.equal(settings.engine, "bing");
   assert.equal(settings.engine, core.DEFAULT_SETTINGS.engine);
   assert.equal(settings.scene, "winter");
-  assert.equal(settings.version, 3);
-  assert.equal(core.SETTINGS_VERSION, 3);
+  assert.equal(settings.version, 4);
+  assert.equal(core.SETTINGS_VERSION, 4);
   assert.equal(core.SCENES.winter.name, "雪湖");
   assert.equal(core.SCENES.winter.image, "assets/wallpapers/winter-lake.webp");
   assert.match(core.SCENES.winter.preview, /winter-lake-thumb\.webp/);
@@ -156,7 +156,7 @@ test("normalizeSettings clamps numbers, drops unknown options and bad shortcuts"
 test("v1 aurora defaults migrate to snow lake, later aurora choices stay", () => {
   const migrated = core.normalizeSettings({ version: 1, scene: "aurora" });
   assert.equal(migrated.scene, "winter");
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
   assert.equal(core.normalizeSettings({ version: 1, scene: "dawn" }).scene, "dawn");
   assert.equal(core.normalizeSettings({ version: 2, scene: "aurora" }).scene, "aurora");
   assert.equal(core.normalizeSettings({ scene: "aurora" }).scene, "aurora");
@@ -387,4 +387,182 @@ test("local search history normalizes, de-duplicates, keeps newest first and cap
   assert.equal(suggest.rememberQuery(many, "newest").length, suggest.MAX_HISTORY);
   assert.equal(suggest.rememberQuery(many, "   ").length, suggest.MAX_HISTORY);
   assert.equal(Array.isArray(many) && many.length, 30, "input history is not mutated");
+});
+
+
+test("v0.9 preferences default to non-intrusive values and normalize", () => {
+  const defaults = core.normalizeSettings(null);
+  assert.equal(defaults.showLunar, true);
+  assert.equal(defaults.showNotes, false);
+  assert.equal(defaults.searchPrefixes, true);
+  assert.equal(defaults.shortcutKeys, true);
+  assert.equal(defaults.rotateWallpaper, false);
+  assert.equal(defaults.rotateInterval, 30);
+  const custom = core.normalizeSettings({
+    showLunar: false,
+    showNotes: true,
+    searchPrefixes: false,
+    shortcutKeys: false,
+    rotateWallpaper: true,
+    rotateInterval: 15
+  });
+  assert.equal(custom.showLunar, false);
+  assert.equal(custom.showNotes, true);
+  assert.equal(custom.searchPrefixes, false);
+  assert.equal(custom.shortcutKeys, false);
+  assert.equal(custom.rotateWallpaper, true);
+  assert.equal(custom.rotateInterval, 15);
+  assert.equal(core.normalizeSettings({ rotateInterval: 7 }).rotateInterval, 30);
+  assert.equal(core.normalizeSettings({ rotateInterval: "60" }).rotateInterval, 30);
+  assert.equal(core.normalizeSettings({ showNotes: "yes" }).showNotes, false);
+});
+
+test("search prefix parsing resolves g / b / d to explicit engines", () => {
+  assert.deepEqual(core.parseSearchPrefix("g 毛玻璃"), { engine: "google", query: "毛玻璃" });
+  assert.deepEqual(core.parseSearchPrefix("b 天气"), { engine: "baidu", query: "天气" });
+  assert.deepEqual(core.parseSearchPrefix("d python tutorial"), {
+    engine: "duckduckgo",
+    query: "python tutorial"
+  });
+  assert.deepEqual(core.parseSearchPrefix("bing 测试"), { engine: "bing", query: "测试" });
+  assert.deepEqual(core.parseSearchPrefix("百度 测试"), { engine: "baidu", query: "测试" });
+  assert.deepEqual(core.parseSearchPrefix("G 大写"), { engine: "google", query: "大写" });
+  assert.equal(core.parseSearchPrefix("g ").query, "");
+  assert.equal(core.parseSearchPrefix("g"), null);
+  assert.equal(core.parseSearchPrefix("go 语言"), null);
+  assert.equal(core.parseSearchPrefix("hello world"), null);
+  assert.equal(core.parseSearchPrefix("g"), null);
+
+  assert.equal(
+    core.resolveQuery("g 毛玻璃"),
+    "https://www.google.com/search?q=" + encodeURIComponent("毛玻璃")
+  );
+  assert.equal(
+    core.resolveQuery("b 天气", "google"),
+    "https://www.baidu.com/s?wd=" + encodeURIComponent("天气")
+  );
+  assert.equal(
+    core.resolveQuery("d rust"),
+    "https://duckduckgo.com/?q=rust"
+  );
+  // A bare prefix is not a searchable query on its own.
+  assert.equal(core.resolveQuery("g "), "https://www.bing.com/search?q=g");
+  // Prefixes can be disabled and then stay literal.
+  assert.equal(
+    core.resolveQuery("g 毛玻璃", "bing", { prefixes: false }),
+    "https://www.bing.com/search?q=" + encodeURIComponent("g 毛玻璃")
+  );
+  // URLs after a prefix still navigate directly.
+  assert.equal(core.resolveQuery("g example.com"), "https://example.com/");
+});
+
+test("suggestions honour engine prefixes and hint the engine", () => {
+  const parsePrefix = core.parseSearchPrefix;
+  const googleRows = suggest.generateSuggestions("g 天气", {
+    history: ["天气预报"],
+    shortcuts: core.DEFAULT_SHORTCUTS,
+    parsePrefix
+  });
+  assert.ok(googleRows.length > 0);
+  assert.ok(googleRows.every((row) => row.engine === "google" && row.prefix));
+  assert.equal(googleRows[0].text, "天气预报");
+  assert.equal(googleRows[0].kind, "history");
+
+  const gitRows = suggest.generateSuggestions("g git", {
+    shortcuts: core.DEFAULT_SHORTCUTS,
+    parsePrefix
+  });
+  assert.equal(gitRows[0].text, "GitHub");
+  assert.equal(gitRows[0].url, "https://github.com/");
+  assert.equal(gitRows[0].hint, "打开");
+  assert.ok(gitRows.some((row) => row.kind === "curated" && row.hint === "Google"));
+
+  const plain = suggest.generateSuggestions("天气", {
+    history: ["天气预报"],
+    shortcuts: core.DEFAULT_SHORTCUTS
+  });
+  assert.equal(plain[0].kind, "history");
+  assert.equal(plain[0].engine, undefined);
+  assert.equal(plain[0].hint, "最近搜索");
+
+  // Without a query after the prefix there is nothing to suggest.
+  assert.deepEqual(suggest.generateSuggestions("g ", { parsePrefix }), []);
+  assert.deepEqual(suggest.generateSuggestions("   ", { parsePrefix }), []);
+});
+
+test("lunar calendar converts known dates and handles leap months", () => {
+  const lunar = (y, m, d) => core.toLunar(new Date(y, m - 1, d));
+  assert.equal(lunar(2026, 2, 17).text, "正月初一");
+  assert.equal(core.getLunarLabel(new Date(2026, 1, 17)), "正月初一 · 春节");
+  assert.equal(lunar(2025, 1, 29).text, "正月初一");
+  assert.equal(lunar(2024, 2, 10).text, "正月初一");
+  assert.equal(lunar(2020, 1, 25).text, "正月初一");
+  assert.equal(lunar(2023, 1, 22).text, "正月初一");
+  assert.equal(lunar(2025, 10, 6).text, "八月十五");
+  assert.equal(core.getLunarLabel(new Date(2025, 9, 6)), "八月十五 · 中秋");
+  assert.equal(core.getLunarLabel(new Date(2026, 5, 19)), "五月初五 · 端午");
+  assert.equal(lunar(2025, 7, 25).isLeap, true);
+  assert.equal(lunar(2025, 7, 25).text, "闰六月初一");
+  assert.equal(lunar(2026, 1, 1).text, "冬月十三");
+  assert.equal(core.toLunar(new Date(1899, 5, 1)), null);
+  assert.equal(core.toLunar(new Date(2200, 1, 1)), null);
+  assert.equal(core.toLunar(new Date("invalid")), null);
+});
+
+test("solar terms fall on the expected dates and only on term days", () => {
+  const term = (y, m, d) => core.getSolarTerm(new Date(y, m - 1, d));
+  assert.equal(term(2026, 3, 20), "春分");
+  assert.equal(term(2026, 6, 21), "夏至");
+  assert.equal(term(2026, 9, 23), "秋分");
+  assert.equal(term(2026, 12, 22), "冬至");
+  assert.equal(term(2026, 1, 20), "大寒");
+  assert.equal(term(2026, 2, 4), "");
+  assert.equal(term(2025, 12, 21), "冬至");
+  assert.equal(term(2024, 2, 4), "");
+  assert.equal(term(2024, 2, 3), "立春");
+  assert.equal(term(2026, 2, 3), "立春");
+  assert.equal(term(2026, 2, 4), "");
+  assert.equal(term(2026, 3, 21), "");
+  assert.equal(core.getSolarTerm(new Date(1800, 0, 1)), "");
+  assert.equal(core.getSolarTerm(new Date("invalid")), "");
+  // A term day's lunar label includes the term name.
+  assert.equal(core.getLunarLabel(new Date(2026, 2, 20)), "二月初二 · 春分");
+});
+
+test("live wallpaper quality controller lowers frame rate on slow frames and low battery", () => {
+  const lw = require("../lib/live-wallpaper.js");
+  const q = lw.createQualityController();
+  assert.equal(q.level, "full");
+  assert.ok(Math.abs(q.interval() - lw.FRAME_INTERVALS.full) < 1e-6);
+  let t = 0;
+  for (let index = 0; index < 30; index += 1) {
+    const next = t + 60;
+    q.noteFrame(next, t);
+    t = next;
+  }
+  assert.notEqual(q.level, "full");
+  assert.ok(q.interval() >= lw.FRAME_INTERVALS.medium);
+  // Low battery clamps to 20fps even at the lowest level.
+  q.setBattery(true);
+  assert.ok(q.interval() >= lw.FRAME_INTERVALS.medium);
+  q.setBattery(false);
+  q.reset();
+  assert.equal(q.level, "full");
+  assert.ok(Math.abs(q.interval() - lw.FRAME_INTERVALS.full) < 1e-6);
+});
+
+test("notes and rotation helpers stay within limits", () => {
+  assert.equal(core.LIMITS.maxNotes >= 12, true);
+  assert.equal(core.LIMITS.maxNoteLength, 200);
+  const payload = core.createExportPayload({
+    engine: "google",
+    showNotes: true,
+    rotateWallpaper: true,
+    rotateInterval: 60
+  });
+  const imported = core.parseImportPayload(JSON.stringify(payload));
+  assert.equal(imported.ok, true);
+  assert.equal(imported.settings.showNotes, true);
+  assert.equal(imported.settings.rotateWallpaper, true);
+  assert.equal(imported.settings.rotateInterval, 60);
 });

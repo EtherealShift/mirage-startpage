@@ -71,6 +71,13 @@
     query: $("query"),
     shortcutsSection: $("shortcuts-section"),
     shortcuts: $("shortcuts"),
+    lunarLabel: $("lunar-label"),
+    prefixHint: $("prefix-hint"),
+    notesBlock: $("notes-block"),
+    notesList: $("notes-list"),
+    notesForm: $("notes-form"),
+    notesInput: $("notes-input"),
+    notesClearDone: $("notes-clear-done"),
     quoteBlock: $("quote-block"),
     quoteText: $("quote-text"),
     quoteKind: $("quote-kind"),
@@ -102,6 +109,12 @@
     sceneDimValue: $("scene-dim-value"),
     toggleMotion: $("toggle-motion"),
     toggleSuggestions: $("toggle-suggestions"),
+    togglePrefixes: $("toggle-prefixes"),
+    toggleLunar: $("toggle-lunar"),
+    toggleNotes: $("toggle-notes"),
+    toggleRotate: $("toggle-rotate"),
+    rotateInterval: $("rotate-interval"),
+    toggleShortcutKeys: $("toggle-shortcut-keys"),
     engineOptions: $("engine-options"),
     toggleClock: $("toggle-clock"),
     toggle24h: $("toggle-24h"),
@@ -135,6 +148,12 @@
   let suggestionsOpen = false;
   let activeSuggestionIndex = -1;
   let queryComposing = false;
+  let notes = [];
+  let rotateTimer = null;
+  let rotateAnchor = 0;
+  let lastLunarText = "";
+  const NOTES_KEY = "mirage.notes.v1";
+  const SCENE_PHOTO_PRELOAD = Object.create(null);
 
   let toastTimer = null;
   let toastHideTimer = null;
@@ -259,6 +278,25 @@
   /* Storage                                                             */
   /* ------------------------------------------------------------------ */
 
+  const SYNC_CACHE_KEY = "mirage.settings.cache.v1";
+
+  function readSyncCache() {
+    try {
+      const raw = localStorage.getItem(SYNC_CACHE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeSyncCache(value) {
+    try {
+      localStorage.setItem(SYNC_CACHE_KEY, JSON.stringify(value));
+    } catch {
+      // Cache is best-effort; ignore quota errors.
+    }
+  }
+
   async function readStored() {
     if (syncArea) {
       try {
@@ -280,6 +318,7 @@
   }
 
   async function writeStored(value) {
+    writeSyncCache(value);
     if (syncArea) {
       await syncArea.set({ [SYNC_KEY]: value });
       return;
@@ -353,6 +392,136 @@
     showToast("已清除最近搜索");
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Local-only notes (待办 / 便签)                                      */
+  /* ------------------------------------------------------------------ */
+
+  function normalizeNotes(raw) {
+    const list = [];
+    const seen = new Set();
+    for (const item of Array.isArray(raw) ? raw : []) {
+      if (!item || typeof item.text !== "string") continue;
+      const text = item.text.replace(/\s+/g, " ").trim().slice(0, LIMITS.maxNoteLength);
+      if (!text) continue;
+      let id = typeof item.id === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(item.id) ? item.id : "";
+      if (!id || seen.has(id)) id = core.makeId();
+      seen.add(id);
+      list.push({ id, text, done: Boolean(item.done) });
+      if (list.length >= LIMITS.maxNotes) break;
+    }
+    return list;
+  }
+
+  async function readNotes() {
+    if (localArea) {
+      try {
+        const result = await localArea.get(NOTES_KEY);
+        return normalizeNotes(result ? result[NOTES_KEY] : []);
+      } catch (error) {
+        console.warn("Mirage: 读取便签失败，尝试本地缓存", error);
+      }
+    }
+    try {
+      const raw = localStorage.getItem(NOTES_KEY);
+      return normalizeNotes(raw ? JSON.parse(raw) : []);
+    } catch {
+      return [];
+    }
+  }
+
+  async function saveNotes() {
+    if (localArea) {
+      await localArea.set({ [NOTES_KEY]: notes });
+      return;
+    }
+    localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+  }
+
+  async function persistNotes() {
+    try {
+      await saveNotes();
+    } catch (error) {
+      console.warn("Mirage: 保存便签失败", error);
+      showToast("便签保存失败，请稍后重试");
+    }
+  }
+
+  function renderNotes() {
+    const list = notes;
+    const fragment = document.createDocumentFragment();
+    if (!list.length) {
+      const empty = makeEl("li", "notes-empty", "还没有便签，写下今天想做的事吧");
+      fragment.append(empty);
+    } else {
+      list.forEach((note) => {
+        const item = makeEl("li", "note-item" + (note.done ? " is-done" : ""));
+        item.dataset.id = note.id;
+        const toggle = makeEl("button", "note-toggle");
+        toggle.type = "button";
+        toggle.setAttribute("role", "checkbox");
+        toggle.setAttribute("aria-checked", note.done ? "true" : "false");
+        toggle.setAttribute("aria-label", (note.done ? "标记为未完成：" : "标记为完成：") + note.text);
+        toggle.append(makeIcon("check"));
+        const text = makeEl("span", "note-text", note.text);
+        const remove = makeEl("button", "note-remove");
+        remove.type = "button";
+        remove.setAttribute("aria-label", "删除便签：" + note.text);
+        remove.title = "删除";
+        remove.append(makeIcon("close"));
+        item.append(toggle, text, remove);
+        fragment.append(item);
+      });
+    }
+    els.notesList.replaceChildren(fragment);
+    if (els.notesBlock) els.notesBlock.hidden = !settings.showNotes;
+    if (els.notesClearDone) {
+      els.notesClearDone.hidden = !notes.some((note) => note.done);
+    }
+  }
+
+  function addNote(rawText) {
+    const text = String(rawText || "").replace(/\s+/g, " ").trim();
+    if (!text) return false;
+    if (notes.length >= LIMITS.maxNotes) {
+      showToast("便签最多保存 " + LIMITS.maxNotes + " 条");
+      return false;
+    }
+    const clipped = Array.from(text).slice(0, LIMITS.maxNoteLength).join("");
+    notes.push({ id: core.makeId(), text: clipped, done: false });
+    renderNotes();
+    void persistNotes();
+    return true;
+  }
+
+  function toggleNote(id) {
+    const note = notes.find((item) => item.id === id);
+    if (!note) return;
+    note.done = !note.done;
+    renderNotes();
+    void persistNotes();
+  }
+
+  function removeNote(id) {
+    const index = notes.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    notes.splice(index, 1);
+    renderNotes();
+    void persistNotes();
+  }
+
+  function clearDoneNotes() {
+    const before = notes.length;
+    notes = notes.filter((note) => !note.done);
+    if (notes.length === before) return;
+    renderNotes();
+    void persistNotes();
+    showToast("已清除完成的便签");
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Local-only notes (待办 / 便签)                                      */
+  /* ------------------------------------------------------------------ */
+
   function scheduleSave() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
@@ -416,6 +585,7 @@
         settings.backgroundMode = "scene";
         shouldSave = true;
       }
+      writeSyncCache(settings);
       applyState({ renderShortcuts: true });
       if (shouldSave) void persistNow();
     });
@@ -721,6 +891,15 @@
     els.toggleShortcuts.checked = settings.showShortcuts;
     els.toggleQuote.checked = settings.showQuote;
     els.toggleSuggestions.checked = settings.searchSuggestions;
+    els.togglePrefixes.checked = settings.searchPrefixes;
+    els.toggleLunar.checked = settings.showLunar;
+    els.toggleNotes.checked = settings.showNotes;
+    els.toggleRotate.checked = settings.rotateWallpaper;
+    els.toggleShortcutKeys.checked = settings.shortcutKeys;
+    if (els.rotateInterval) {
+      const value = String(settings.rotateInterval);
+      if (els.rotateInterval.value !== value) els.rotateInterval.value = value;
+    }
     updateHistoryClearButton();
     paintRange(
       els.glassBlur,
@@ -739,12 +918,14 @@
   }
 
   function applyState(options = {}) {
-    const shouldRenderShortcuts = Boolean(options.renderShortcuts);
+    const shouldRenderShortcuts = Boolean(options.renderShortcuts) && !options.deferShortcuts;
+    const shouldDeferShortcuts = Boolean(options.deferShortcuts);
     const root = document.documentElement;
     root.dataset.scene = settings.scene;
     root.dataset.sceneType = core.getSceneType(settings.scene);
     root.dataset.motion = settings.motion ? "on" : "off";
     root.dataset.pointer = settings.motion ? "on" : "off";
+    root.dataset.showShortcuts = settings.showShortcuts ? "on" : "off";
     root.style.setProperty("--glass-blur", settings.glassBlur + "px");
     root.style.setProperty("--scene-dim", String(settings.sceneDim / 100));
 
@@ -755,17 +936,51 @@
     els.clockBlock.hidden = !settings.showClock;
     els.shortcutsSection.hidden = !settings.showShortcuts;
     els.quoteBlock.hidden = !settings.showQuote;
+    syncLunarVisibility();
+    renderNotes();
+    syncRotation();
     updateClock();
     syncControls();
     if (!settings.searchSuggestions) closeSuggestions();
     else if (suggestionsOpen) refreshSuggestions();
     if (shouldRenderShortcuts) renderShortcuts();
+    if (shouldDeferShortcuts) {
+      scheduleIdle(() => {
+        renderShortcuts();
+        syncControls();
+      });
+    }
+    if (options.renderShortcuts) preloadNextScenePhoto();
+  }
+
+  function preloadScenePhoto(sceneKey) {
+    const scene = SCENES[sceneKey];
+    if (!scene || !scene.image || SCENE_PHOTO_PRELOAD[scene.image]) return;
+    const image = new Image();
+    image.decoding = "async";
+    image.src = scene.image;
+    SCENE_PHOTO_PRELOAD[scene.image] = image;
   }
 
   function applyScene(sceneKey) {
     if (!Object.prototype.hasOwnProperty.call(SCENES, sceneKey)) return;
+    if (settings.scene === sceneKey && settings.backgroundMode === "scene") return;
+    const previousScene = settings.scene;
     settings.scene = sceneKey;
     settings.backgroundMode = "scene";
+    // Pre-decode the incoming photo (and the next one in the rotation) so the
+    // cross-fade never shows a blank frame while the large WebP loads.
+    preloadScenePhoto(sceneKey);
+    const keys = Object.keys(SCENES);
+    const nextKey = keys[(keys.indexOf(sceneKey) + 1) % keys.length];
+    preloadScenePhoto(nextKey);
+    if (previousScene !== sceneKey) {
+      document.documentElement.dataset.sceneTransition = "in";
+      clearTimeout(applyScene.transitionTimer);
+      applyScene.transitionTimer = setTimeout(() => {
+        delete document.documentElement.dataset.sceneTransition;
+      }, 760);
+    }
     applyState();
     void persistNow();
   }
@@ -799,6 +1014,42 @@
     applyScene(keys[(index + 1) % keys.length]);
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Automatic wallpaper rotation                                        */
+  /* ------------------------------------------------------------------ */
+
+  function syncRotation() {
+    clearTimeout(rotateTimer);
+    rotateTimer = null;
+    if (!settings.rotateWallpaper) {
+      rotateAnchor = 0;
+      return;
+    }
+    if (!rotateAnchor) rotateAnchor = Date.now();
+    scheduleRotation();
+  }
+
+  function scheduleRotation() {
+    clearTimeout(rotateTimer);
+    rotateTimer = null;
+    if (!settings.rotateWallpaper) return;
+    const interval = Math.max(1, settings.rotateInterval) * 60000;
+    rotateTimer = setTimeout(() => {
+      rotateTimer = null;
+      if (!settings.rotateWallpaper || document.hidden) {
+        scheduleRotation();
+        return;
+      }
+      if (settings.backgroundMode === "scene") {
+        const keys = Object.keys(SCENES);
+        let index = keys.indexOf(settings.scene);
+        applyScene(keys[(index + 1) % keys.length]);
+      }
+      rotateAnchor = Date.now();
+      scheduleRotation();
+    }, Math.max(60000, interval));
+  }
+
   function setEngine(engineKey) {
     if (!Object.prototype.hasOwnProperty.call(ENGINES, engineKey)) return;
     if (settings.engine === engineKey) return;
@@ -830,6 +1081,29 @@
       hour < 6 || hour >= 18 ? "#i-moon" : "#i-sun"
     );
     els.clock.dateTime = now.toISOString();
+    updateLunar(now);
+  }
+
+  function updateLunar(now) {
+    if (!els.lunarLabel) return;
+    if (!settings.showLunar) {
+      if (lastLunarText) {
+        els.lunarLabel.textContent = "";
+        lastLunarText = "";
+      }
+      return;
+    }
+    const label = core.getLunarLabel(now);
+    if (label !== lastLunarText) {
+      els.lunarLabel.textContent = label;
+      lastLunarText = label;
+    }
+  }
+
+  function syncLunarVisibility() {
+    if (!els.lunarLabel) return;
+    els.lunarLabel.hidden = !settings.showLunar || !settings.showClock;
+    if (!els.lunarLabel.hidden) updateLunar(new Date());
   }
 
   function scheduleClock() {
@@ -888,6 +1162,7 @@
     suggestions = [];
     suggestionsOpen = false;
     activeSuggestionIndex = -1;
+    updatePrefixHint(null);
     els.searchSuggestions.hidden = true;
     els.searchSuggestions.replaceChildren();
     els.query.setAttribute("aria-expanded", "false");
@@ -911,14 +1186,30 @@
       return;
     }
     let items;
-    if (core.navigationTarget(raw)) {
-      items = [{ text: raw, kind: "navigate", hint: "打开网址" }];
+    const prefix = settings.searchPrefixes ? core.parseSearchPrefix(raw) : null;
+    if (prefix) {
+      // A bare prefix ("g ") only explains what Enter will do; a prefix with
+      // a query suggests terms for the explicit engine.
+      updatePrefixHint(prefix);
+      items = prefix.query
+        ? suggest.generateSuggestions(raw, {
+            history: searchHistory,
+            shortcuts: settings.shortcuts,
+            limit: 8,
+            parsePrefix: core.parseSearchPrefix
+          })
+        : [];
     } else {
-      items = suggest.generateSuggestions(raw, {
-        history: searchHistory,
-        shortcuts: settings.shortcuts,
-        limit: 8
-      });
+      updatePrefixHint(null);
+      if (core.navigationTarget(raw)) {
+        items = [{ text: raw, kind: "navigate", hint: "打开网址" }];
+      } else {
+        items = suggest.generateSuggestions(raw, {
+          history: searchHistory,
+          shortcuts: settings.shortcuts,
+          limit: 8
+        });
+      }
     }
     if (!items.length) {
       closeSuggestions();
@@ -931,6 +1222,27 @@
     els.searchSuggestions.hidden = false;
     els.query.setAttribute("aria-expanded", "true");
     els.query.removeAttribute("aria-activedescendant");
+  }
+
+  function updatePrefixHint(prefix) {
+    if (!els.prefixHint) return;
+    if (!prefix) {
+      els.prefixHint.hidden = true;
+      els.prefixHint.textContent = "";
+      return;
+    }
+    const engine = ENGINES[prefix.engine] || ENGINES.bing;
+    const queryText = prefix.query;
+    let text;
+    if (queryText && core.navigationTarget(queryText)) {
+      text = "按 Enter 直接打开网址「" + queryText + "」";
+    } else if (queryText) {
+      text = "按 Enter 用 " + engine.name + " 搜索「" + queryText + "」";
+    } else {
+      text = "输入关键词后按 Enter 用 " + engine.name + " 搜索";
+    }
+    if (els.prefixHint.textContent !== text) els.prefixHint.textContent = text;
+    els.prefixHint.hidden = false;
   }
 
   function renderSuggestions() {
@@ -947,7 +1259,11 @@
 
       const icon = makeIcon(suggestionIconName(item.kind));
       icon.classList.add("search-suggestion-icon");
-      option.append(icon, makeEl("span", "search-suggestion-text", item.text));
+      option.append(icon);
+      if (item.prefix) {
+        option.append(makeEl("span", "search-suggestion-prefix", item.prefix));
+      }
+      option.append(makeEl("span", "search-suggestion-text", item.text));
       if (item.hint) {
         option.append(makeEl("span", "search-suggestion-hint", item.hint));
       }
@@ -1005,13 +1321,36 @@
     handleSearch(item);
   }
 
+  /** Remembers only actual searches, never direct navigations (URLs or shortcuts). */
+  function shouldRememberSuggestion(item) {
+    if (!item) return false;
+    if (item.url) return false;
+    return (
+      item.kind === "history" ||
+      item.kind === "curated" ||
+      item.kind === "generated"
+    );
+  }
+
   function handleSearch(preferredSuggestion = null) {
     const chosen = preferredSuggestion || getActiveSuggestion();
     const raw = chosen ? chosen.text : els.query.value;
-    const destination =
-      chosen && chosen.kind === "shortcut" && chosen.url
-        ? chosen.url
-        : core.resolveQuery(raw, settings.engine);
+    let destination;
+    if (chosen && chosen.url) {
+      // A shortcut row opens its site (also when a prefix was typed: "g git").
+      destination = chosen.url;
+    } else {
+      const typedPrefix =
+        !chosen && settings.searchPrefixes ? core.parseSearchPrefix(raw) : null;
+      const engineForQuery =
+        (chosen && chosen.engine) ||
+        (typedPrefix && typedPrefix.engine) ||
+        settings.engine;
+      const queryText = typedPrefix ? typedPrefix.query : raw;
+      destination = core.resolveQuery(queryText, engineForQuery, {
+        prefixes: false
+      });
+    }
     if (!destination) {
       els.searchForm.classList.remove("is-shaking");
       void els.searchForm.offsetWidth;
@@ -1019,12 +1358,12 @@
       els.query.focus();
       return;
     }
+    const prefix = settings.searchPrefixes ? core.parseSearchPrefix(raw) : null;
+    const typedQuery = prefix ? prefix.query : raw;
     const shouldRemember = chosen
-      ? chosen.kind === "history" ||
-        chosen.kind === "curated" ||
-        chosen.kind === "generated"
-      : !core.navigationTarget(els.query.value);
-    const recordText = chosen ? chosen.text : els.query.value;
+      ? shouldRememberSuggestion(chosen)
+      : Boolean(typedQuery) && !core.navigationTarget(typedQuery);
+    const recordText = chosen ? chosen.text : typedQuery;
     closeSuggestions();
     if (!shouldRemember || !settings.searchSuggestions) {
       window.location.assign(destination);
@@ -1115,6 +1454,12 @@
       link.href = shortcut.url;
       link.rel = "noreferrer noopener";
       link.title = shortcut.title;
+      if (index < 9) {
+        link.dataset.hotkey = String(index + 1);
+        if (settings.shortcutKeys) {
+          link.setAttribute("aria-keyshortcuts", String(index + 1));
+        }
+      }
 
       const iconWrap = makeEl("span", "shortcut-icon");
       iconWrap.style.setProperty(
@@ -1820,6 +2165,27 @@
       ) {
         event.preventDefault();
         els.query.focus({ preventScroll: true });
+        return;
+      }
+      if (
+        settings.shortcutKeys &&
+        settings.showShortcuts &&
+        /^[1-9]$/.test(event.key) &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !event.defaultPrevented &&
+        !document.querySelector("dialog[open]") &&
+        !isEditableTarget(event.target) &&
+        !engineMenuOpen
+      ) {
+        const index = Number(event.key) - 1;
+        const shortcut = settings.shortcuts[index];
+        if (shortcut) {
+          event.preventDefault();
+          window.location.assign(shortcut.url);
+        }
       }
     });
 
@@ -1839,6 +2205,33 @@
         void deleteShortcut(id);
       }
     });
+
+    // Notes
+    if (els.notesForm) {
+      els.notesForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (addNote(els.notesInput.value)) {
+          els.notesInput.value = "";
+        }
+        els.notesInput.focus({ preventScroll: true });
+      });
+    }
+    if (els.notesList) {
+      els.notesList.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const item = target.closest(".note-item");
+        if (!item || !item.dataset.id) return;
+        if (target.closest(".note-toggle")) {
+          toggleNote(item.dataset.id);
+        } else if (target.closest(".note-remove")) {
+          removeNote(item.dataset.id);
+        }
+      });
+    }
+    if (els.notesClearDone) {
+      els.notesClearDone.addEventListener("click", clearDoneNotes);
+    }
 
     // Shortcut dialog
     els.shortcutForm.addEventListener("submit", (event) => {
@@ -1966,6 +2359,41 @@
       else closeSuggestions();
       void persistNow();
     });
+    els.togglePrefixes.addEventListener("change", () => {
+      settings.searchPrefixes = els.togglePrefixes.checked;
+      refreshSuggestions();
+      void persistNow();
+    });
+    els.toggleLunar.addEventListener("change", () => {
+      settings.showLunar = els.toggleLunar.checked;
+      syncLunarVisibility();
+      void persistNow();
+    });
+    els.toggleNotes.addEventListener("change", () => {
+      settings.showNotes = els.toggleNotes.checked;
+      renderNotes();
+      void persistNow();
+    });
+    els.toggleRotate.addEventListener("change", () => {
+      settings.rotateWallpaper = els.toggleRotate.checked;
+      syncRotation();
+      void persistNow();
+    });
+    if (els.rotateInterval) {
+      els.rotateInterval.addEventListener("change", () => {
+        const value = Number(els.rotateInterval.value);
+        if (core.SETTINGS_VERSION && Number.isFinite(value)) {
+          settings.rotateInterval = value;
+          syncRotation();
+          void persistNow();
+        }
+      });
+    }
+    els.toggleShortcutKeys.addEventListener("change", () => {
+      settings.shortcutKeys = els.toggleShortcutKeys.checked;
+      renderShortcuts();
+      void persistNow();
+    });
     els.clearSearchHistory.addEventListener("click", () => {
       void clearHistory();
     });
@@ -2049,6 +2477,9 @@
       } else {
         updateClock();
         scheduleClock();
+        if (settings.rotateWallpaper) {
+          if (!rotateTimer) scheduleRotation();
+        }
       }
     });
     window.addEventListener("pagehide", () => {
@@ -2082,27 +2513,70 @@
   /* Boot                                                                */
   /* ------------------------------------------------------------------ */
 
+  function preloadNextScenePhoto() {
+    const keys = Object.keys(SCENES);
+    const index = keys.indexOf(settings.scene);
+    const nextKey = keys[(index + 1) % keys.length];
+    preloadScenePhoto(nextKey);
+  }
+
+  function scheduleIdle(callback) {
+    if (typeof requestIdleCallback === "function") {
+      requestIdleCallback(callback, { timeout: 800 });
+    } else {
+      setTimeout(callback, 60);
+    }
+  }
+
+  function markFirstPaint() {
+    const root = document.documentElement;
+    root.dataset.showShortcuts = settings.showShortcuts ? "on" : "off";
+    root.dataset.showNotes = settings.showNotes ? "on" : "off";
+  }
+
   async function init() {
     liveWallpaper = liveApi.createLiveWallpaper(els.liveCanvas);
-    renderStaticOptions();
     renderEngineMenu();
+    renderStaticOptions();
     renderQuote();
     bindEvents();
     syncSearchHint();
     subscribeStorage();
-    applyState({ renderShortcuts: true });
+
+    // Paint immediately with the last synced settings (mirrored into
+    // localStorage on every write) instead of waiting on chrome.storage.
+    const cached = readSyncCache();
+    settings = core.normalizeSettings(cached);
+    markFirstPaint();
+    applyState({ deferShortcuts: true });
     updateClock();
     scheduleClock();
+    renderNotes();
+
+    // Heavy, non-critical DOM (scene grid, settings radio group) is built
+    // during idle time so the first paint is not blocked.
+    scheduleIdle(() => {
+      renderStaticOptions();
+      renderEngineMenu();
+    });
 
     try {
       const raw = await readStored();
       settings = core.normalizeSettings(raw);
+      writeSyncCache(settings);
     } catch (error) {
       console.warn("Mirage: 初始化设置失败，使用默认值", error);
       settings = core.normalizeSettings(null);
     }
 
-    await Promise.all([loadWallpaperRecord(), loadSearchHistory()]);
+    await Promise.all([
+      loadWallpaperRecord(),
+      loadSearchHistory(),
+      readNotes().then((list) => {
+        notes = list;
+      })
+    ]);
+
     let shouldSave = false;
     if (settings.backgroundMode === "custom" && !wallpapers.record) {
       settings.backgroundMode = "scene";
@@ -2112,6 +2586,7 @@
     applyState({ renderShortcuts: true });
     updateClock();
     scheduleClock();
+    renderNotes();
     if (shouldSave) void persistNow();
     requestAnimationFrame(() => els.query.focus({ preventScroll: true }));
   }

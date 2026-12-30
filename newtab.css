@@ -222,7 +222,6 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
 button,
@@ -242,7 +241,7 @@ button:not(:disabled) {
   background: rgba(134, 228, 255, 0.35);
 }
 
-:where(button, a):focus-visible {
+:where(button, a, input, select):focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.92);
   outline-offset: 3px;
 }
@@ -277,6 +276,28 @@ button:not(:disabled) {
   stroke-linejoin: round;
 }
 
+/* Scene change: incoming background briefly fades in from a touch darker
+   state instead of the whole layer snapping; only opacity is animated. */
+@keyframes scene-in {
+  from {
+    transform: scale(1.03);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+html[data-scene-transition="in"]:not([data-scene-type="photo"]) .scene {
+  animation: scene-in 0.6s var(--ease-out) both;
+}
+
+/* Photo scenes already animate `.scene` with photo-drift; the cross-fade is
+   carried by the wallpaper's own opacity transition plus pre-decoding the
+   incoming image, so no competing animation is declared here. */
+html[data-scene-transition="in"][data-scene-type="photo"] .grain {
+  animation: fade-in 0.6s ease both;
+}
+
 /* ---------- Layered backdrop ---------- */
 
 .backdrop {
@@ -292,7 +313,6 @@ button:not(:disabled) {
   position: absolute;
   inset: 0;
   background: var(--scene-base);
-  transition: background 0.6s ease;
 }
 
 .orbs {
@@ -305,9 +325,8 @@ button:not(:disabled) {
   position: absolute;
   display: block;
   border-radius: 50%;
-  filter: blur(78px);
+  filter: blur(56px);
   opacity: 0.7;
-  will-change: transform;
 }
 
 .orb-a {
@@ -404,7 +423,6 @@ body.has-custom .orbs {
   z-index: 2;
   background: rgba(3, 6, 17, var(--scene-dim));
   box-shadow: inset 0 0 180px 20px rgba(2, 5, 15, 0.24);
-  transition: background 0.25s ease;
 }
 
 html[data-scene-type="photo"] .scene {
@@ -414,7 +432,6 @@ html[data-scene-type="photo"] .scene {
   background-size: cover, cover;
   transform-origin: 50% 52%;
   animation: photo-drift var(--photo-duration, 38s) ease-in-out infinite alternate;
-  will-change: transform;
 }
 
 html[data-scene-type="photo"] .orbs {
@@ -430,7 +447,6 @@ html[data-scene-type="photo"] .scene-shade {
   background:
     linear-gradient(180deg, rgba(3, 9, 20, var(--veil-1, 0.56)) 0%, rgba(3, 9, 20, var(--veil-2, 0.38)) 16%, rgba(3, 9, 20, var(--veil-3, 0.26)) 36%, rgba(3, 9, 20, var(--veil-4, 0.24)) 54%, rgba(3, 9, 20, var(--veil-5, 0.34)) 76%, rgba(3, 9, 20, var(--veil-6, 0.5)) 100%),
     rgba(3, 6, 17, var(--scene-dim));
-  transition: background 0.4s ease;
 }
 
 html[data-scene-type="photo"] body.has-custom .scene-shade {
@@ -451,13 +467,13 @@ html[data-scene-type="live"] .scene-shade {
     radial-gradient(ellipse at center, rgba(3, 8, 22, 0) 28%, rgba(3, 8, 22, 0.24) 100%),
     linear-gradient(180deg, rgba(3, 8, 22, 0.42) 0%, rgba(3, 8, 22, 0.2) 15%, rgba(3, 8, 22, 0.06) 36%, rgba(3, 8, 22, 0.08) 55%, rgba(3, 8, 22, 0.28) 78%, rgba(3, 8, 22, 0.48) 100%),
     rgba(3, 6, 17, var(--scene-dim));
-  transition: background 0.4s ease;
 }
 
 html[data-scene-type="live"] body.has-custom .scene-shade {
   background: rgba(3, 6, 17, var(--scene-dim));
 }
 
+html[data-scene-transition] body.has-custom .scene,
 body.has-custom .scene {
   animation: none !important;
   transform: none !important;
@@ -561,6 +577,10 @@ html[data-motion="off"] .scene-atmosphere {
   transform: translate3d(calc(var(--pointer-x, 50vw) - 50%), calc(var(--pointer-y, 36vh) - 50%), 0);
   transition: opacity 0.7s ease;
   will-change: transform;
+}
+
+html[data-pointer="off"] .pointer-light {
+  will-change: auto;
 }
 
 html[data-pointer="on"] .pointer-light {
@@ -685,15 +705,10 @@ html[data-motion="off"] .pointer-light {
   backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(140%);
   -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(140%);
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s var(--ease-out), border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s var(--ease-out), opacity 0.2s ease;
 }
 
-.scene-switch:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.36);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 30px rgba(2, 6, 20, 0.15), 0 0 24px rgba(var(--glow-a), 0.16);
-  transform: translateY(-1px);
-}
+
 
 .scene-switch:active {
   transform: scale(0.96);
@@ -720,15 +735,10 @@ html[data-motion="off"] .pointer-light {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 30px rgba(2, 6, 20, 0.15);
   backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(140%);
   -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(140%);
-  transition: background 0.2s ease, transform 0.2s var(--ease-out), border-color 0.2s ease;
+  transition: transform 0.2s var(--ease-out), opacity 0.2s ease;
 }
 
-.icon-button:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.36);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 30px rgba(2, 6, 20, 0.15), 0 0 24px rgba(var(--glow-a), 0.16);
-  transform: translateY(-1px);
-}
+
 
 .icon-button:active {
   transform: scale(0.95);
@@ -767,6 +777,7 @@ html[data-motion="off"] .pointer-light {
 }
 
 .hero-primary {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -811,11 +822,11 @@ html[data-motion="off"] .pointer-light {
   gap: 8px 10px;
   min-height: 20px;
   margin: 0;
-  color: rgba(248, 250, 255, 0.87);
+  color: rgba(248, 250, 255, 0.88);
   font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-shadow: 0 1px 3px rgba(3, 8, 20, 0.5), 0 2px 16px rgba(3, 8, 20, 0.32);
+  letter-spacing: 0.09em;
+  text-shadow: 0 1px 3px rgba(3, 8, 20, 0.52), 0 2px 16px rgba(3, 8, 20, 0.34);
 }
 
 .eyebrow-dot {
@@ -852,10 +863,10 @@ html[data-motion="off"] .pointer-light {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1;
   font-weight: 200;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.045em;
   line-height: 0.94;
   white-space: nowrap;
-  text-shadow: 0 0 38px rgba(var(--glow-a), 0.18), 0 3px 8px rgba(3, 8, 20, 0.3), 0 10px 44px rgba(3, 8, 20, 0.34);
+  text-shadow: 0 0 38px rgba(var(--glow-a), 0.2), 0 3px 8px rgba(3, 8, 20, 0.32), 0 12px 48px rgba(3, 8, 20, 0.38);
 }
 
 .clock-main {
@@ -899,10 +910,10 @@ html[data-motion="off"] .pointer-light {
     var(--search-base, rgba(6, 10, 24, 0.36));
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 24px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.16), 0 14px 38px rgba(2, 6, 20, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 14px 38px rgba(2, 6, 20, 0.26);
   backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-  transition: background 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  transition: opacity 0.3s ease;
 }
 
 .search-shell::before {
@@ -925,7 +936,6 @@ html[data-motion="off"] .pointer-light {
 .search-shell:hover {
   --search-base: rgba(6, 10, 24, 0.42);
   border-color: rgba(255, 255, 255, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.16), 0 18px 46px rgba(2, 6, 20, 0.28), 0 0 0 4px rgba(var(--glow-a), 0.035);
 }
 
 .search-shell:hover::before {
@@ -935,7 +945,6 @@ html[data-motion="off"] .pointer-light {
 .search-shell:focus-within {
   --search-base: rgba(6, 10, 24, 0.5);
   border-color: rgba(255, 255, 255, 0.46);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 22px 56px rgba(2, 6, 20, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.06), 0 0 0 5px rgba(var(--glow-a), 0.08), 0 0 46px rgba(var(--glow-b), 0.15);
 }
 
 .search-shell:focus-within::before {
@@ -957,7 +966,7 @@ html[data-motion="off"] .pointer-light {
   background: transparent;
   border: 1px solid transparent;
   border-radius: 14px;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ease-out);
+  transition: transform 0.2s var(--ease-out), opacity 0.2s ease;
 }
 
 .engine-button:hover,
@@ -1077,7 +1086,7 @@ html[data-motion="off"] .pointer-light {
   border: 1px solid rgba(255, 255, 255, 0.26);
   border-radius: 15px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 5px 15px rgba(2, 6, 20, 0.18);
-  transition: transform 0.22s var(--ease-out), background 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  transition: transform 0.22s var(--ease-out), opacity 0.22s ease;
 }
 
 .search-submit:hover {
@@ -1282,6 +1291,12 @@ html[data-motion="off"] .pointer-light {
   justify-content: center;
   gap: 16px 18px;
   width: 100%;
+  min-height: 96px;
+}
+
+html[data-show-shortcuts="off"] .shortcuts,
+html[data-show-shortcuts="off"] .shortcuts-wrap {
+  display: none;
 }
 
 .shortcut-slot {
@@ -1316,10 +1331,10 @@ html[data-motion="off"] .pointer-light {
     rgba(16, 22, 44, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 19px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.16), 0 10px 24px rgba(2, 6, 20, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 10px 24px rgba(2, 6, 20, 0.26), 0 2px 5px rgba(2, 6, 20, 0.14);
   backdrop-filter: blur(calc(var(--glass-blur) * 0.65)) saturate(140%);
   -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.65)) saturate(140%);
-  transition: transform 0.25s var(--ease-out), background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.25s var(--ease-out), opacity 0.25s ease;
 }
 
 .shortcut-icon::after {
@@ -1333,23 +1348,18 @@ html[data-motion="off"] .pointer-light {
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.26), transparent);
   opacity: 0;
   pointer-events: none;
-  transform: rotate(18deg);
-  transition: left 0.55s var(--ease-out), opacity 0.25s ease;
+  transform: translateX(-120%) rotate(18deg);
+  transition: transform 0.55s var(--ease-out), opacity 0.25s ease;
 }
 
 .shortcut:hover .shortcut-icon {
-  background:
-    radial-gradient(110% 95% at 20% 0%, rgba(255, 255, 255, 0.28), transparent 56%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.05)),
-    rgba(16, 22, 44, 0.3);
-  border-color: rgba(255, 255, 255, 0.44);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), inset 0 -1px 0 rgba(0, 0, 0, 0.14), 0 16px 34px rgba(2, 6, 20, 0.28), 0 0 28px rgba(var(--glow-a), 0.18);
+  border-color: rgba(255, 255, 255, 0.42);
   transform: translateY(-3px);
 }
 
 .shortcut:hover .shortcut-icon::after,
 .shortcut:focus-visible .shortcut-icon::after {
-  left: 125%;
+  transform: translateX(520%) rotate(18deg);
   opacity: 1;
 }
 
@@ -1486,7 +1496,7 @@ html[data-motion="off"] .pointer-light {
   border-radius: 19px;
   backdrop-filter: blur(calc(var(--glass-blur) * 0.65));
   -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.65));
-  transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s var(--ease-out);
+  transition: transform 0.25s var(--ease-out), opacity 0.25s ease;
 }
 
 .shortcut-add:hover .shortcut-add-icon {
@@ -1521,6 +1531,341 @@ html[data-motion="off"] .pointer-light {
   cursor: default;
 }
 
+
+/* ---------- Lunar date line (under the clock) ---------- */
+
+.lunar-line {
+  min-height: 1em;
+  margin: 0;
+  color: rgba(248, 250, 255, 0.66);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  text-align: center;
+  text-indent: 0.18em;
+  text-shadow: 0 1px 3px rgba(3, 8, 20, 0.5), 0 2px 14px rgba(3, 8, 20, 0.32);
+}
+
+.lunar-line:empty {
+  display: none;
+}
+
+/* ---------- Search prefix hint ---------- */
+
+.prefix-hint {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  z-index: 27;
+  max-width: min(92vw, 520px);
+  margin: 0;
+  padding: 5px 12px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgba(8, 12, 26, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.search-suggestions:not([hidden]) ~ .prefix-hint {
+  display: none;
+}
+
+/* ---------- Notes card ---------- */
+
+.notes-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 13px 14px 14px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02)),
+    rgba(8, 13, 28, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 12px 34px rgba(2, 6, 20, 0.16);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(140%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(140%);
+}
+
+.notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.notes-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.notes-title .icon {
+  width: 15px;
+  height: 15px;
+  opacity: 0.8;
+}
+
+.notes-clear {
+  padding: 3px 9px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 10.5px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  transition: opacity 0.18s ease;
+}
+
+.notes-clear:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 168px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.notes-empty {
+  padding: 8px 4px;
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.note-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 6px 6px 7px;
+  border-radius: 12px;
+  transition: background 0.15s ease;
+}
+
+.note-item:hover {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.note-toggle {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  color: transparent;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  border-radius: 6px;
+  transition: transform 0.18s var(--ease-out), opacity 0.18s ease;
+}
+
+.note-toggle:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.note-toggle .icon {
+  position: absolute;
+  inset: 1px;
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.4;
+}
+
+.note-item.is-done .note-toggle {
+  color: #0d1b24;
+  background: linear-gradient(135deg, rgba(140, 244, 222, 0.95), rgba(140, 178, 255, 0.95));
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.note-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-item.is-done .note-text {
+  color: rgba(255, 255, 255, 0.42);
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+}
+
+.note-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.5);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s var(--ease-out);
+}
+
+.note-item:hover .note-remove,
+.note-item:focus-within .note-remove,
+.note-remove:focus-visible {
+  opacity: 1;
+}
+
+.note-remove:hover {
+  color: #ffb4b4;
+  background: rgba(255, 110, 110, 0.14);
+  transform: scale(1.08);
+}
+
+.note-remove .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+.notes-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notes-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  color: #fff;
+  font-size: 12.5px;
+  background: rgba(5, 9, 22, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.notes-input::placeholder {
+  color: rgba(255, 255, 255, 0.36);
+  opacity: 1;
+}
+
+.notes-input:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.notes-input:focus {
+  background: rgba(5, 9, 22, 0.48);
+  border-color: rgba(var(--glow-a), 0.55);
+}
+
+.notes-add {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  transition: transform 0.18s var(--ease-out), opacity 0.18s ease;
+}
+
+.notes-add:hover {
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
+}
+
+.notes-add:active {
+  transform: scale(0.94);
+}
+
+.notes-add .icon {
+  width: 17px;
+  height: 17px;
+}
+
+/* ---------- Select (rotation interval) ---------- */
+
+.select-input {
+  height: 32px;
+  padding: 0 26px 0 11px;
+  color: rgba(255, 255, 255, 0.88);
+  font: inherit;
+  font-size: 11.5px;
+  background: rgba(255, 255, 255, 0.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 12px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.select-input:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.select-input:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.92);
+  outline-offset: 2px;
+}
+
+.select-input option {
+  color: #fff;
+  background: #1b2140;
+}
+
+.search-suggestion-prefix {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  background: rgba(var(--glow-a), 0.18);
+  border: 1px solid rgba(var(--glow-a), 0.32);
+  border-radius: 6px;
+}
+
 /* ---------- Random literary line ---------- */
 
 .quote-block {
@@ -1536,15 +1881,13 @@ html[data-motion="off"] .pointer-light {
     rgba(8, 13, 28, 0.24);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 20px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 36px rgba(2, 6, 20, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.14), 0 12px 36px rgba(2, 6, 20, 0.14), 0 2px 6px rgba(2, 6, 20, 0.12);
   backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(140%);
   -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(140%);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .quote-block:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 16px 40px rgba(2, 6, 20, 0.2), 0 0 36px rgba(var(--glow-b), 0.06);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .quote-mark {
@@ -1623,7 +1966,7 @@ html[data-motion="off"] .pointer-light {
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 50%;
-  transition: color 0.2s ease, background 0.2s ease, transform 0.25s var(--ease-out), box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: opacity 0.2s ease, transform 0.25s var(--ease-out);
 }
 
 .quote-refresh:hover {
@@ -1654,8 +1997,9 @@ html[data-motion="off"] .pointer-light {
   justify-content: center;
   gap: 0;
   padding-top: 4px;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.7);
   font-size: 12px;
+  letter-spacing: 0.04em;
   line-height: 1.5;
   text-align: center;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 2px 12px rgba(0, 0, 0, 0.3);
@@ -1864,7 +2208,7 @@ html[data-motion="off"] .pointer-light {
   border: 1.5px solid rgba(255, 255, 255, 0.12);
   border-radius: 15px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-  transition: transform 0.22s var(--ease-out), border-color 0.22s ease, box-shadow 0.22s ease;
+  transition: transform 0.22s var(--ease-out), opacity 0.22s ease;
 }
 
 .scene-grid--live .scene-thumb {
@@ -2819,6 +3163,22 @@ html[data-motion="off"] .pointer-light {
   }
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .scene-switch:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.36);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 30px rgba(2, 6, 20, 0.15), 0 0 24px rgba(var(--glow-a), 0.16);
+    transform: translateY(-1px);
+  }
+
+  .icon-button:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.36);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 30px rgba(2, 6, 20, 0.15), 0 0 24px rgba(var(--glow-a), 0.16);
+    transform: translateY(-1px);
+  }
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 700px) {
@@ -2982,6 +3342,21 @@ html[data-motion="off"] .pointer-light {
   .quote-refresh {
     width: 32px;
     height: 32px;
+  }
+
+  .lunar-line {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-indent: 0.12em;
+  }
+
+  .notes-block {
+    padding: 11px 11px 12px;
+    border-radius: 18px;
+  }
+
+  .notes-list {
+    max-height: 132px;
   }
 
   .page-foot {
