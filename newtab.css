@@ -18,6 +18,16 @@
   --orb-d: #2aa9ff;
   --glow-a: 117, 243, 219;
   --glow-b: 137, 160, 255;
+  /* Per-scene readability tokens (photo presets override the veils below). */
+  --veil-1: 0.56;
+  --veil-2: 0.38;
+  --veil-3: 0.26;
+  --veil-4: 0.24;
+  --veil-5: 0.34;
+  --veil-6: 0.5;
+  --scene-card-base: rgba(8, 13, 28, 0.3);
+  --scene-text-shadow: 0 1px 3px rgba(3, 8, 20, 0.52), 0 2px 16px rgba(3, 8, 20, 0.34);
+  --scene-hero-veil: radial-gradient(ellipse at center, rgba(4, 9, 23, 0.4) 0%, rgba(4, 9, 23, 0.25) 42%, transparent 74%);
 }
 
 html[data-scene="winter"] {
@@ -198,6 +208,90 @@ html[data-scene="dusk"] {
   --glow-b: 213, 147, 255;
 }
 
+/* Anime presets: bright painted stills + Canvas particle layers. The veil
+   stops are tuned per scene so the frosted cards stay legible over the
+   brighter anime artwork (see `--veil-1…6` under the photo rules below). */
+html[data-scene="anime-hills"] {
+  --scene-base: linear-gradient(160deg, #2a5a8f 0%, #3f78b8 48%, #2b7a4e 100%);
+  --orb-a: #ffd6e6;
+  --orb-b: #ffa9c8;
+  --orb-c: #ffe7b8;
+  --orb-d: #8fd3a8;
+  --glow-a: 255, 196, 220;
+  --glow-b: 255, 226, 170;
+  --scene-photo: url("assets/wallpapers/anime-hills.webp");
+  --scene-photo-position: 50% 52%;
+  --photo-duration: 44s;
+  --scene-drift-scale: 1.085;
+  --veil-1: 0.52;
+  --veil-2: 0.42;
+  --veil-3: 0.3;
+  --veil-4: 0.3;
+  --veil-5: 0.38;
+  --veil-6: 0.58;
+  --scene-card-base: rgba(7, 14, 32, 0.48);
+  --scene-chip-tint: rgba(9, 16, 36, 0.42);
+  --scene-card-hover: rgba(7, 14, 32, 0.54);
+  --scene-card-focus: rgba(7, 14, 32, 0.6);
+  --scene-chip-hover: rgba(14, 24, 50, 0.62);
+  --scene-text-shadow: 0 1px 3px rgba(5, 12, 28, 0.68), 0 2px 16px rgba(5, 12, 28, 0.48);
+  --scene-hero-veil: radial-gradient(ellipse 64% 48% at 50% 42%, rgba(4, 10, 24, 0.52) 0%, rgba(4, 10, 24, 0.34) 46%, transparent 78%), radial-gradient(ellipse 46% 34% at 50% 78%, rgba(4, 10, 24, 0.36) 0%, transparent 76%);
+}
+
+html[data-scene="anime-coast"] {
+  --scene-base: linear-gradient(160deg, #3b2b6b 0%, #6e3f79 48%, #b45a62 100%);
+  --orb-a: #ffb1cb;
+  --orb-b: #ff9a7a;
+  --orb-c: #ffd9a8;
+  --orb-d: #a99cff;
+  --glow-a: 255, 178, 190;
+  --glow-b: 255, 214, 150;
+  --scene-photo: url("assets/wallpapers/anime-coast.webp");
+  --scene-photo-position: 50% 52%;
+  --photo-duration: 42s;
+  --scene-drift-scale: 1.085;
+  --veil-1: 0.54;
+  --veil-2: 0.44;
+  --veil-3: 0.34;
+  --veil-4: 0.32;
+  --veil-5: 0.4;
+  --veil-6: 0.6;
+  --scene-card-base: rgba(26, 14, 38, 0.5);
+  --scene-chip-tint: rgba(28, 16, 40, 0.44);
+  --scene-card-hover: rgba(26, 14, 38, 0.56);
+  --scene-card-focus: rgba(26, 14, 38, 0.62);
+  --scene-chip-hover: rgba(40, 24, 58, 0.64);
+  --scene-text-shadow: 0 1px 3px rgba(24, 8, 30, 0.7), 0 2px 16px rgba(24, 8, 30, 0.5);
+  --scene-hero-veil: radial-gradient(ellipse 66% 48% at 50% 44%, rgba(22, 8, 28, 0.54) 0%, rgba(22, 8, 28, 0.36) 46%, transparent 78%), radial-gradient(ellipse 48% 34% at 50% 80%, rgba(22, 8, 28, 0.4) 0%, transparent 76%);
+}
+
+html[data-scene="anime-night"] {
+  --scene-base: linear-gradient(160deg, #050a24 0%, #0b1742 48%, #10294a 100%);
+  --orb-a: #a8c8ff;
+  --orb-b: #ffc98a;
+  --orb-c: #f5d98a;
+  --orb-d: #7f8cff;
+  --glow-a: 190, 220, 255;
+  --glow-b: 255, 208, 140;
+  --scene-photo: url("assets/wallpapers/anime-night.webp");
+  --scene-photo-position: 50% 50%;
+  --photo-duration: 46s;
+  --scene-drift-scale: 1.085;
+  --veil-1: 0.44;
+  --veil-2: 0.32;
+  --veil-3: 0.22;
+  --veil-4: 0.24;
+  --veil-5: 0.34;
+  --veil-6: 0.56;
+  --scene-card-base: rgba(4, 9, 26, 0.5);
+  --scene-chip-tint: rgba(4, 9, 26, 0.46);
+  --scene-card-hover: rgba(4, 9, 26, 0.56);
+  --scene-card-focus: rgba(4, 9, 26, 0.62);
+  --scene-chip-hover: rgba(8, 16, 42, 0.66);
+  --scene-text-shadow: 0 1px 3px rgba(1, 4, 16, 0.72), 0 2px 18px rgba(1, 4, 16, 0.52);
+  --scene-hero-veil: radial-gradient(ellipse 66% 48% at 50% 40%, rgba(2, 6, 20, 0.56) 0%, rgba(2, 6, 20, 0.38) 46%, transparent 78%), radial-gradient(ellipse 48% 34% at 50% 78%, rgba(2, 6, 20, 0.42) 0%, transparent 76%);
+}
+
 *,
 *::before,
 *::after {
@@ -288,14 +382,160 @@ button:not(:disabled) {
 }
 
 html[data-scene-transition="in"]:not([data-scene-type="photo"]) .scene {
-  animation: scene-in 0.6s var(--ease-out) both;
+  animation: scene-in 0.72s var(--ease-out) both;
 }
 
-/* Photo scenes already animate `.scene` with photo-drift; the cross-fade is
-   carried by the wallpaper's own opacity transition plus pre-decoding the
-   incoming image, so no competing animation is declared here. */
-html[data-scene-transition="in"][data-scene-type="photo"] .grain {
-  animation: fade-in 0.6s ease both;
+/* Photo and anime scenes already animate `.scene` with their slow lens drift
+   (photo-drift / anime-drift); the cross-fade is carried by the `.scene`
+   opacity transition (inset/scale), pre-decoding the incoming image and a
+   short fading veil, so no competing animation is declared here. */
+html[data-scene-transition="in"]:is([data-scene-type="photo"], [data-scene-type="anime"]) .grain {
+  animation: fade-in 0.72s ease both;
+}
+
+/* Cross-fade between scenes: the veil briefly darkens then clears while the
+   incoming artwork scales in from the backdrop layer. */
+.scene-shade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 5, 16, 0.34);
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-scene-transition="in"] .scene-shade::after {
+  animation: scene-veil 0.72s var(--ease-out) both;
+}
+
+@keyframes scene-veil {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+html[data-scene-transition="in"] .anime-canvas {
+  animation: scene-canvas-in 0.9s ease both;
+}
+
+@keyframes scene-canvas-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* After a scene switch the hero children re-enter with a gentle stagger so
+   the new backdrop lands first and the content settles on top of it. */
+html[data-scene-transition="in"] .hero .clock-block {
+  animation: scene-card-in 0.62s var(--ease-out) 0.06s both;
+}
+
+html[data-scene-transition="in"] .hero .search-shell {
+  animation: scene-card-in 0.62s var(--ease-out) 0.14s both;
+}
+
+html[data-scene-transition="in"] .hero .shortcuts-wrap {
+  animation: scene-card-in 0.62s var(--ease-out) 0.22s both;
+}
+
+html[data-scene-transition="in"] .hero .notes-block {
+  animation: scene-card-in 0.62s var(--ease-out) 0.3s both;
+}
+
+html[data-scene-transition="in"] .hero .quote-block {
+  animation: scene-card-in 0.62s var(--ease-out) 0.38s both;
+}
+
+html[data-scene-transition="in"] .hero .clock-block[hidden],
+html[data-scene-transition="in"] .hero .quote-block[hidden],
+html[data-scene-transition="in"] .hero .notes-block[hidden],
+html[data-scene-transition="in"] .hero .shortcuts-wrap[hidden] {
+  animation: none;
+}
+
+@keyframes scene-card-in {
+  from {
+    opacity: 0.6;
+    transform: translateY(8px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 背景动效关闭时，场景切换的入场/过渡动效全部收起（保留静态画面）。 */
+html[data-motion="off"][data-scene-transition="in"] .scene,
+html[data-motion="off"][data-scene-transition="in"] .grain,
+html[data-motion="off"][data-scene-transition="in"] .scene-shade::after,
+html[data-motion="off"][data-scene-transition="in"] .anime-canvas,
+html[data-motion="off"][data-scene-transition="in"] .hero .clock-block,
+html[data-motion="off"][data-scene-transition="in"] .hero .search-shell,
+html[data-motion="off"][data-scene-transition="in"] .hero .shortcuts-wrap,
+html[data-motion="off"][data-scene-transition="in"] .hero .notes-block,
+html[data-motion="off"][data-scene-transition="in"] .hero .quote-block {
+  animation: none !important;
+}
+
+/* Anime presets: each scene defines --scene-hero-veil, --scene-card-base,
+   --scene-chip-tint and --scene-text-shadow so legibility is tuned to its
+   artwork (pink hills, indigo coast, deep-night lake). */
+html[data-scene-type="anime"] .hero::before {
+  background: var(--scene-hero-veil);
+}
+
+html[data-scene-type="anime"] .clock {
+  text-shadow: 0 0 42px rgba(var(--glow-a), 0.28), 0 3px 9px rgba(4, 9, 22, 0.5), 0 14px 52px rgba(4, 9, 22, 0.55);
+}
+
+html[data-scene-type="anime"] .search-shell {
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 18px 46px rgba(2, 6, 20, 0.38);
+}
+
+html[data-scene-type="anime"] .quote-block,
+html[data-scene-type="anime"] .notes-block {
+  background:
+    radial-gradient(280px circle at var(--glare-x, 28%) var(--glare-y, 0%), rgba(255, 255, 255, 0.15), transparent 68%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.02)),
+    var(--scene-card-base);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 16px 42px rgba(2, 6, 20, 0.34),
+    0 2px 8px rgba(2, 6, 20, 0.2);
+}
+
+html[data-scene-type="anime"] .shortcut-icon {
+  background:
+    radial-gradient(110% 95% at 20% 0%, rgba(255, 255, 255, 0.22), transparent 56%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03)),
+    var(--scene-card-base);
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 12px 28px rgba(2, 6, 20, 0.34),
+    0 2px 6px rgba(2, 6, 20, 0.2);
+}
+
+html[data-scene-type="anime"] .glass-chip,
+html[data-scene-type="anime"] .scene-switch,
+html[data-scene-type="anime"] .icon-button {
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 10px 30px rgba(2, 6, 20, 0.26);
 }
 
 /* ---------- Layered backdrop ---------- */
@@ -453,6 +693,66 @@ html[data-scene-type="photo"] body.has-custom .scene-shade {
   background: rgba(3, 6, 17, var(--scene-dim));
 }
 
+/* ---------- Anime presets (still artwork + Canvas particles) ---------- */
+
+/* The wallpaper is painted by `.scene` itself (same trick as the photo
+   presets) so the cross-fade and scene variables stay in one place; the
+   ambient particles live on `.anime-canvas` above the image. */
+html[data-scene-type="anime"] .scene {
+  background-image: var(--scene-photo), var(--scene-base);
+  background-position: var(--scene-photo-position, 50% 50%), center;
+  background-repeat: no-repeat, no-repeat;
+  background-size: cover, cover;
+  transform-origin: 50% 52%;
+  animation: anime-drift var(--photo-duration, 44s) ease-in-out infinite alternate;
+  transition: opacity 0.2s ease;
+}
+
+html[data-scene-type="anime"] .orbs {
+  visibility: hidden;
+  opacity: 0;
+}
+
+html[data-scene-type="anime"] .orb {
+  animation: none !important;
+}
+
+html[data-scene-type="anime"] .scene-shade {
+  background:
+    linear-gradient(180deg, rgba(4, 10, 24, var(--veil-1, 0.5)) 0%, rgba(4, 10, 24, var(--veil-2, 0.4)) 18%, rgba(4, 10, 24, var(--veil-3, 0.3)) 38%, rgba(4, 10, 24, var(--veil-4, 0.3)) 58%, rgba(4, 10, 24, var(--veil-5, 0.38)) 78%, rgba(4, 10, 24, var(--veil-6, 0.56)) 100%),
+    radial-gradient(ellipse at center, transparent 46%, rgba(3, 7, 20, 0.26) 100%),
+    rgba(3, 6, 17, var(--scene-dim));
+}
+
+html[data-scene-type="anime"] body.has-custom .scene-shade {
+  background: rgba(3, 6, 17, var(--scene-dim));
+}
+
+.anime-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+
+html[data-scene-type="anime"] .anime-canvas {
+  opacity: 1;
+}
+
+body.has-custom .anime-canvas {
+  visibility: hidden;
+  opacity: 0 !important;
+}
+
+html[data-motion="off"] .anime-canvas {
+  opacity: 0;
+}
+
 html[data-scene-type="live"] .orbs {
   visibility: hidden;
   opacity: 0;
@@ -557,11 +857,6 @@ html[data-motion="off"] .scene-atmosphere::after {
   animation: none !important;
 }
 
-html[data-motion="off"] .scene-atmosphere {
-  visibility: hidden;
-  opacity: 0 !important;
-}
-
 .pointer-light {
   position: absolute;
   top: 0;
@@ -630,7 +925,7 @@ html[data-motion="off"] .pointer-light {
   gap: 9px;
   padding: 7px 15px 7px 9px;
   color: var(--ink);
-  background: rgba(10, 16, 33, 0.26);
+  background: var(--scene-chip-tint, rgba(10, 16, 33, 0.26));
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 30px rgba(2, 6, 20, 0.15);
@@ -698,7 +993,7 @@ html[data-motion="off"] .pointer-light {
   letter-spacing: 0.08em;
   line-height: 1;
   white-space: nowrap;
-  background: rgba(255, 255, 255, 0.075);
+  background: var(--scene-chip-tint, rgba(255, 255, 255, 0.075));
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 30px rgba(2, 6, 20, 0.15);
@@ -729,7 +1024,7 @@ html[data-motion="off"] .pointer-light {
   height: 42px;
   padding: 0;
   color: rgba(255, 255, 255, 0.9);
-  background: rgba(255, 255, 255, 0.075);
+  background: var(--scene-chip-tint, rgba(255, 255, 255, 0.075));
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 50%;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 30px rgba(2, 6, 20, 0.15);
@@ -776,6 +1071,40 @@ html[data-motion="off"] .pointer-light {
   animation: rise 0.75s var(--ease-out) both;
 }
 
+/* Staggered entrance: clock → search → shortcuts → notes → quote. Each child
+   fades and rises on its own delay and keeps a transform/opacity-only
+   animation so the compositor can handle it. */
+.hero .clock-block {
+  animation: stagger-up 0.7s var(--ease-out) 0.12s both;
+}
+
+.hero .search-shell {
+  animation: stagger-up 0.7s var(--ease-out) 0.24s both;
+}
+
+.hero .shortcuts-wrap {
+  animation: stagger-up 0.7s var(--ease-out) 0.36s both;
+}
+
+.hero .notes-block {
+  animation: stagger-up 0.7s var(--ease-out) 0.46s both;
+}
+
+.hero .quote-block {
+  animation: stagger-up 0.7s var(--ease-out) 0.56s both;
+}
+
+@keyframes stagger-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .hero-primary {
   position: relative;
   display: flex;
@@ -791,7 +1120,7 @@ html[data-motion="off"] .pointer-light {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: radial-gradient(ellipse at center, rgba(4, 9, 23, 0.4) 0%, rgba(4, 9, 23, 0.25) 42%, transparent 74%);
+  background: var(--scene-hero-veil);
   pointer-events: none;
 }
 
@@ -826,7 +1155,7 @@ html[data-motion="off"] .pointer-light {
   font-size: 12.5px;
   font-weight: 500;
   letter-spacing: 0.09em;
-  text-shadow: 0 1px 3px rgba(3, 8, 20, 0.52), 0 2px 16px rgba(3, 8, 20, 0.34);
+  text-shadow: var(--scene-text-shadow);
 }
 
 .eyebrow-dot {
@@ -907,7 +1236,7 @@ html[data-motion="off"] .pointer-light {
   background:
     radial-gradient(260px circle at var(--glare-x, 26%) var(--glare-y, 0%), rgba(255, 255, 255, 0.16), transparent 64%),
     linear-gradient(145deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 42%),
-    var(--search-base, rgba(6, 10, 24, 0.36));
+    var(--search-base, var(--scene-card-base));
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 24px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 14px 38px rgba(2, 6, 20, 0.26);
@@ -934,7 +1263,7 @@ html[data-motion="off"] .pointer-light {
 }
 
 .search-shell:hover {
-  --search-base: rgba(6, 10, 24, 0.42);
+  --search-base: var(--scene-card-hover, var(--scene-card-base));
   border-color: rgba(255, 255, 255, 0.3);
 }
 
@@ -943,7 +1272,7 @@ html[data-motion="off"] .pointer-light {
 }
 
 .search-shell:focus-within {
-  --search-base: rgba(6, 10, 24, 0.5);
+  --search-base: var(--scene-card-focus, var(--scene-card-base));
   border-color: rgba(255, 255, 255, 0.46);
 }
 
@@ -1328,7 +1657,7 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   background:
     radial-gradient(110% 95% at 20% 0%, rgba(255, 255, 255, 0.22), transparent 56%),
     linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)),
-    rgba(16, 22, 44, 0.28);
+    var(--scene-card-base);
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 19px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 10px 24px rgba(2, 6, 20, 0.26), 0 2px 5px rgba(2, 6, 20, 0.14);
@@ -1420,7 +1749,7 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.52), 0 2px 12px rgba(0, 0, 0, 0.38);
+  text-shadow: var(--scene-text-shadow);
 }
 
 .shortcut-tools {
@@ -1515,7 +1844,7 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.35;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.52), 0 2px 12px rgba(0, 0, 0, 0.38);
+  text-shadow: var(--scene-text-shadow);
   transition: color 0.2s ease;
 }
 
@@ -1545,7 +1874,7 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   line-height: 1.4;
   text-align: center;
   text-indent: 0.18em;
-  text-shadow: 0 1px 3px rgba(3, 8, 20, 0.5), 0 2px 14px rgba(3, 8, 20, 0.32);
+  text-shadow: var(--scene-text-shadow);
 }
 
 .lunar-line:empty {
@@ -1593,7 +1922,7 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   padding: 13px 14px 14px;
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02)),
-    rgba(8, 13, 28, 0.26);
+    var(--scene-card-base);
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 20px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 12px 34px rgba(2, 6, 20, 0.16);
@@ -1878,7 +2207,7 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   background:
     radial-gradient(280px circle at var(--glare-x, 28%) var(--glare-y, 0%), rgba(255, 255, 255, 0.14), transparent 68%),
     linear-gradient(135deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.025)),
-    rgba(8, 13, 28, 0.24);
+    var(--scene-card-base);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 20px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.14), 0 12px 36px rgba(2, 6, 20, 0.14), 0 2px 6px rgba(2, 6, 20, 0.12);
@@ -1900,6 +2229,7 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   font-weight: 400;
   line-height: 1;
   user-select: none;
+  transition: color 0.3s ease;
 }
 
 .quote-copy {
@@ -1921,7 +2251,7 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   font-weight: 400;
   line-height: 1.75;
   letter-spacing: 0.055em;
-  text-shadow: 0 1px 3px rgba(2, 6, 18, 0.32), 0 2px 12px rgba(2, 6, 18, 0.18);
+  text-shadow: var(--scene-text-shadow);
   text-wrap: pretty;
 }
 
@@ -2002,7 +2332,7 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   letter-spacing: 0.04em;
   line-height: 1.5;
   text-align: center;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 2px 12px rgba(0, 0, 0, 0.3);
+  text-shadow: var(--scene-text-shadow);
   animation: fade-in 0.7s 0.15s ease both;
 }
 
@@ -2176,6 +2506,11 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   gap: 8px;
 }
 
+.scene-grid--anime {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
 .scene-grid--live {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
@@ -2204,6 +2539,7 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   display: block;
   width: 100%;
   aspect-ratio: 1.24;
+  overflow: hidden;
   background-size: cover;
   border: 1.5px solid rgba(255, 255, 255, 0.12);
   border-radius: 15px;
@@ -2212,6 +2548,10 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
 }
 
 .scene-grid--live .scene-thumb {
+  aspect-ratio: 16 / 10;
+}
+
+.scene-grid--anime .scene-thumb {
   aspect-ratio: 16 / 10;
 }
 
@@ -3163,19 +3503,100 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   }
 }
 
+/* Anime presets: a slow push-in with a gentle lateral drift, scaled per
+   scene through --scene-drift-scale. */
+@keyframes anime-drift {
+  from {
+    transform: scale(1.04) translate3d(-0.55%, -0.35%, 0);
+  }
+  to {
+    transform: scale(var(--scene-drift-scale, 1.085)) translate3d(0.55%, 0.35%, 0);
+  }
+}
+
+/* Anime tile mini effect canvas. */
+.scene-thumb-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  opacity: 0.86;
+  pointer-events: none;
+}
+
+.scene-tile--anime .scene-anime-badge {
+  z-index: 1;
+  color: rgba(255, 246, 250, 0.92);
+  background: rgba(40, 16, 34, 0.62);
+  border-color: rgba(255, 196, 220, 0.32);
+}
+
+.scene-tile--anime .scene-anime-badge::before {
+  background: rgb(var(--glow-a));
+  box-shadow: 0 0 6px rgb(var(--glow-a));
+}
+
 @media (hover: hover) and (pointer: fine) {
   .scene-switch:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: var(--scene-chip-hover, rgba(255, 255, 255, 0.15));
     border-color: rgba(255, 255, 255, 0.36);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 30px rgba(2, 6, 20, 0.15), 0 0 24px rgba(var(--glow-a), 0.16);
     transform: translateY(-1px);
   }
 
   .icon-button:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: var(--scene-chip-hover, rgba(255, 255, 255, 0.15));
     border-color: rgba(255, 255, 255, 0.36);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 30px rgba(2, 6, 20, 0.15), 0 0 24px rgba(var(--glow-a), 0.16);
     transform: translateY(-1px);
+  }
+
+  /* Finer hover micro-motion: icon nudge, card lift, label brightening. */
+  .scene-switch .icon,
+  .icon-button .icon {
+    transition: transform 0.28s var(--ease-out), opacity 0.2s ease;
+  }
+
+  .scene-switch:hover .icon {
+    transform: scale(1.08) rotate(-4deg);
+  }
+
+  .icon-button:hover .icon {
+    transform: scale(1.08) rotate(8deg);
+  }
+
+  .search-shell {
+    transition: opacity 0.3s ease, transform 0.3s var(--ease-out), box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+
+  .search-shell:hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 16px 42px rgba(2, 6, 20, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    transform: translateY(-1px);
+  }
+
+  .search-shell:focus-within {
+    transform: none;
+  }
+
+  .quote-block,
+  .notes-block {
+    transition: border-color 0.25s ease, transform 0.3s var(--ease-out), box-shadow 0.3s ease;
+  }
+
+  .quote-block:hover {
+    transform: translateY(-1px);
+  }
+
+  .quote-block:hover .quote-mark {
+    color: rgba(255, 255, 255, 0.34);
+  }
+
+  .shortcut:hover .shortcut-label,
+  .shortcut-add:hover .shortcut-add-label {
+    color: #fff;
   }
 }
 
@@ -3372,6 +3793,10 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
     gap: 6px;
   }
 
+  .scene-grid--anime {
+    gap: 7px;
+  }
+
   .scene-grid--live {
     gap: 7px;
   }
@@ -3449,6 +3874,19 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   }
 }
 
+/* 背景动效关闭时，场景切换过渡动效全部收起（保留静态画面）。 */
+html[data-motion="off"][data-scene-transition="in"] .scene,
+html[data-motion="off"][data-scene-transition="in"] .grain,
+html[data-motion="off"][data-scene-transition="in"] .scene-shade::after,
+html[data-motion="off"][data-scene-transition="in"] .anime-canvas,
+html[data-motion="off"][data-scene-transition="in"] .hero .clock-block,
+html[data-motion="off"][data-scene-transition="in"] .hero .search-shell,
+html[data-motion="off"][data-scene-transition="in"] .hero .shortcuts-wrap,
+html[data-motion="off"][data-scene-transition="in"] .hero .notes-block,
+html[data-motion="off"][data-scene-transition="in"] .hero .quote-block {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pointer-light {
     opacity: 0 !important;
@@ -3460,6 +3898,14 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
 
   .scene-atmosphere {
     display: none !important;
+  }
+
+  .anime-canvas {
+    display: none !important;
+  }
+
+  .scene-thumb-fx {
+    display: none;
   }
 
   *,

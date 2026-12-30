@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "雾屿 · 毛玻璃起始页",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "一团轻盈的毛玻璃，装着搜索、时钟和常用网站。默认 Bing，不收集数据。",
   "chrome_url_overrides": {
     "newtab": "newtab.html"

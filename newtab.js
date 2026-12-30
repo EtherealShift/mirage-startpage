@@ -16,6 +16,7 @@
     console.error("Mirage: live-wallpaper.js 未能加载");
     return;
   }
+  const animeApi = globalThis.MirageAnimeFx;
 
   const { ENGINES, SCENES, LIMITS } = core;
   const SYNC_KEY = "mirage.settings.v1";
@@ -50,6 +51,7 @@
   const els = {
     wallpaperImage: $("wallpaper-image"),
     liveCanvas: $("live-canvas"),
+    animeCanvas: $("anime-canvas"),
     openSettings: $("open-settings"),
     sceneSwitch: $("scene-switch"),
     sceneSwitchLabel: $("scene-switch-label"),
@@ -143,6 +145,10 @@
   const ownWriteSnapshots = new Set();
   let resetConfirmTimer = null;
   let liveWallpaper = null;
+  let animeFx = null;
+  let animeFxApi = null;
+  let sceneTransitionTimer = null;
+  const ANIME_THUMB_FX = [];
   let searchHistory = [];
   let suggestions = [];
   let suggestionsOpen = false;
@@ -931,6 +937,7 @@
 
     applyWallpaperDisplay();
     syncLiveWallpaper();
+    syncAnimeFx();
     applySceneUI();
     applyEngineUI();
     els.clockBlock.hidden = !settings.showClock;
@@ -953,6 +960,15 @@
     if (options.renderShortcuts) preloadNextScenePhoto();
   }
 
+  /**
+   * The canonical scene order used by the "换一张风景" cycle and by the
+   * automatic wallpaper rotation: SCENES definition order, which places the
+   * anime group right after the photo presets.
+   */
+  function sceneCycleKeys() {
+    return Object.keys(SCENES);
+  }
+
   function preloadScenePhoto(sceneKey) {
     const scene = SCENES[sceneKey];
     if (!scene || !scene.image || SCENE_PHOTO_PRELOAD[scene.image]) return;
@@ -971,15 +987,15 @@
     // Pre-decode the incoming photo (and the next one in the rotation) so the
     // cross-fade never shows a blank frame while the large WebP loads.
     preloadScenePhoto(sceneKey);
-    const keys = Object.keys(SCENES);
+    const keys = sceneCycleKeys();
     const nextKey = keys[(keys.indexOf(sceneKey) + 1) % keys.length];
     preloadScenePhoto(nextKey);
     if (previousScene !== sceneKey) {
       document.documentElement.dataset.sceneTransition = "in";
-      clearTimeout(applyScene.transitionTimer);
-      applyScene.transitionTimer = setTimeout(() => {
+      clearTimeout(sceneTransitionTimer);
+      sceneTransitionTimer = setTimeout(() => {
         delete document.documentElement.dataset.sceneTransition;
-      }, 760);
+      }, 860);
     }
     applyState();
     void persistNow();
@@ -995,19 +1011,54 @@
     els.sceneSwitch.setAttribute("aria-label", "切换场景，当前为 " + label);
   }
 
+  function isCustomBackgroundActive() {
+    return (
+      settings.backgroundMode === "custom" &&
+      Boolean(wallpapers.record && wallpapers.record.blob)
+    );
+  }
+
   function syncLiveWallpaper() {
     if (!liveWallpaper) return;
     const sceneMeta = SCENES[settings.scene] || SCENES.winter;
-    const customActive =
-      settings.backgroundMode === "custom" &&
-      Boolean(wallpapers.record && wallpapers.record.blob);
+    const customActive = isCustomBackgroundActive();
     const liveKey = sceneMeta.live && !customActive ? sceneMeta.live : "";
     liveWallpaper.setScene(liveKey);
     liveWallpaper.setMotion(settings.motion);
   }
 
+  /**
+   * Keeps the anime Canvas particle layer in sync with the current scene.
+   * It is active only for anime scenes while the built-in background (not a
+   * custom upload) is shown; `setMotion` handles the 背景动效 switch and the
+   * engine itself follows prefers-reduced-motion and page visibility.
+   */
+  function syncAnimeFx() {
+    if (!animeFx || !animeFxApi) return;
+    const sceneMeta = SCENES[settings.scene] || SCENES.winter;
+    const customActive = isCustomBackgroundActive();
+    const effectKey = sceneMeta.anime && !customActive ? sceneMeta.anime : "";
+    animeFx.setScene(effectKey);
+    animeFx.setMotion(settings.motion);
+    animeFx.setBlocked(customActive || document.body.classList.contains("has-custom"));
+    syncAnimeThumbFx();
+  }
+
+  /**
+   * Small decorative previews inside the settings tiles for anime scenes.
+   * They pause while the settings sheet is closed so they cost nothing on
+   * the home page.
+   */
+  function syncAnimeThumbFx() {
+    const settingsOpen = Boolean(els.settingsDialog && els.settingsDialog.open);
+    const running = settingsOpen && settings.motion;
+    for (const entry of ANIME_THUMB_FX) {
+      entry.fx.setPaused(!running);
+    }
+  }
+
   function cycleScene() {
-    const keys = Object.keys(SCENES);
+    const keys = sceneCycleKeys();
     if (!keys.length) return;
     let index = keys.indexOf(settings.scene);
     if (settings.backgroundMode !== "scene" || index < 0) index = -1;
@@ -1041,7 +1092,7 @@
         return;
       }
       if (settings.backgroundMode === "scene") {
-        const keys = Object.keys(SCENES);
+        const keys = sceneCycleKeys();
         let index = keys.indexOf(settings.scene);
         applyScene(keys[(index + 1) % keys.length]);
       }
@@ -1682,13 +1733,38 @@
   /* Static option builders                                              */
   /* ------------------------------------------------------------------ */
 
+  /**
+   * Tiny animated Canvas preview for an anime tile in the settings grid.
+   * Paused until the settings sheet opens (see syncAnimeThumbFx).
+   */
+  function createAnimeThumbPreview(animeKey, host) {
+    if (!animeFxApi || !animeKey) return null;
+    const canvas = makeEl("canvas", "scene-thumb-fx");
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.width = 160;
+    canvas.height = 120;
+    host.append(canvas);
+    const fx = animeFxApi.createAnimeFx(canvas);
+    fx.setScene(animeKey);
+    fx.setPaused(true);
+    return { canvas, fx };
+  }
+
   function renderStaticOptions() {
     const sceneFragment = document.createDocumentFragment();
+    for (const entry of ANIME_THUMB_FX.splice(0)) {
+      if (entry.fx && typeof entry.fx.destroy === "function") entry.fx.destroy();
+    }
     const sceneGroups = [
       {
         title: "风景照片",
         modifier: "photos",
-        entries: Object.entries(SCENES).filter(([, scene]) => Boolean(scene.image))
+        entries: Object.entries(SCENES).filter(([, scene]) => Boolean(scene.image) && !scene.anime)
+      },
+      {
+        title: "动漫风景",
+        modifier: "anime",
+        entries: Object.entries(SCENES).filter(([, scene]) => Boolean(scene.anime))
       },
       {
         title: "动态壁纸",
@@ -1712,7 +1788,7 @@
         "scene-grid scene-grid--" + group.modifier
       );
       for (const [key, scene] of group.entries) {
-        const label = makeEl("label", "scene-tile");
+        const label = makeEl("label", "scene-tile" + (scene.anime ? " scene-tile--anime" : ""));
         const input = document.createElement("input");
         input.type = "radio";
         input.name = "scene-option";
@@ -1723,6 +1799,14 @@
         thumb.style.backgroundImage = scene.preview;
         if (scene.live) {
           thumb.append(makeEl("span", "scene-live-badge", "动态"));
+        }
+        if (scene.anime) {
+          thumb.append(makeEl("span", "scene-live-badge scene-anime-badge", "动漫"));
+          const preview = createAnimeThumbPreview(scene.anime, thumb);
+          if (preview) {
+            thumb.append(preview.canvas);
+            ANIME_THUMB_FX.push({ fx: preview.fx });
+          }
         }
         const tick = makeEl("span", "scene-tick");
         tick.append(makeIcon("check"));
@@ -1736,6 +1820,7 @@
       sceneFragment.append(wrapper);
     }
     els.sceneOptions.replaceChildren(sceneFragment);
+    syncAnimeThumbFx();
 
     const engineFragment = document.createDocumentFragment();
     for (const [key, engine] of Object.entries(ENGINES)) {
@@ -1885,6 +1970,7 @@
     placeToast();
     els.openSettings.setAttribute("aria-expanded", "true");
     syncControls();
+    syncAnimeThumbFx();
   }
 
   function closeSettings() {
@@ -2257,6 +2343,7 @@
       els.openSettings.setAttribute("aria-expanded", "false");
       resetResetConfirm();
       placeToast();
+      syncAnimeThumbFx();
     });
     els.settingsDialog.addEventListener("click", (event) => {
       if (event.target === els.settingsDialog) closeSettings();
@@ -2329,6 +2416,7 @@
         ? "on"
         : "off";
       if (liveWallpaper) liveWallpaper.setMotion(settings.motion);
+      syncAnimeFx();
       void persistNow();
     });
     els.toggleClock.addEventListener("change", () => {
@@ -2499,6 +2587,7 @@
       scheduleClock();
       syncSearchHint();
       syncLiveWallpaper();
+      syncAnimeFx();
       if (!document.querySelector("dialog[open]")) {
         requestAnimationFrame(() => {
           if (!document.querySelector("dialog[open]")) {
@@ -2514,7 +2603,7 @@
   /* ------------------------------------------------------------------ */
 
   function preloadNextScenePhoto() {
-    const keys = Object.keys(SCENES);
+    const keys = sceneCycleKeys();
     const index = keys.indexOf(settings.scene);
     const nextKey = keys[(index + 1) % keys.length];
     preloadScenePhoto(nextKey);
@@ -2536,6 +2625,8 @@
 
   async function init() {
     liveWallpaper = liveApi.createLiveWallpaper(els.liveCanvas);
+    animeFxApi = animeApi || null;
+    animeFx = animeFxApi ? animeFxApi.createAnimeFx(els.animeCanvas) : null;
     renderEngineMenu();
     renderStaticOptions();
     renderQuote();

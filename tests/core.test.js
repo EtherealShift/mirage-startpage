@@ -17,7 +17,7 @@ test("defaults use Bing, the winter lake backdrop and four starter shortcuts", (
   assert.equal(core.SCENES.winter.name, "雪湖");
   assert.equal(core.SCENES.winter.image, "assets/wallpapers/winter-lake.webp");
   assert.match(core.SCENES.winter.preview, /winter-lake-thumb\.webp/);
-  assert.equal(Object.keys(core.SCENES).length, 12);
+  assert.equal(Object.keys(core.SCENES).length, 15);
   assert.equal(settings.glassBlur, 26);
   assert.equal(settings.showQuote, true);
   assert.equal(settings.searchSuggestions, true);
@@ -162,7 +162,7 @@ test("v1 aurora defaults migrate to snow lake, later aurora choices stay", () =>
   assert.equal(core.normalizeSettings({ scene: "aurora" }).scene, "aurora");
 });
 
-test("five photo presets, three live wallpapers and four gradients are available", () => {
+test("five photo presets, three anime scenes, three live wallpapers and four gradients are available", () => {
   assert.deepEqual(Object.keys(core.SCENES), [
     "winter",
     "forest",
@@ -175,15 +175,22 @@ test("five photo presets, three live wallpapers and four gradients are available
     "aurora",
     "dawn",
     "tide",
-    "dusk"
+    "dusk",
+    "anime-hills",
+    "anime-coast",
+    "anime-night"
   ]);
   const entries = Object.entries(core.SCENES);
-  const photos = entries.filter(([, scene]) => Boolean(scene.image));
+  const photos = entries.filter(([, scene]) => Boolean(scene.image) && !scene.anime);
+  const anime = entries.filter(([, scene]) => Boolean(scene.anime));
   const live = entries.filter(([, scene]) => Boolean(scene.live));
   const gradients = entries.filter(([, scene]) => !scene.image && !scene.live);
   assert.equal(photos.length, 5);
+  assert.equal(anime.length, 3);
   assert.equal(live.length, 3);
   assert.equal(gradients.length, 4);
+  assert.equal(core.DEFAULT_SETTINGS.scene, "winter");
+  assert.equal(core.normalizeSettings({ scene: "anime-coast" }).scene, "anime-coast");
   assert.deepEqual(live.map(([key]) => key), ["starfall", "aurora-live", "neon-rain"]);
   assert.deepEqual(live.map(([, scene]) => scene.live), ["starfall", "aurora-live", "neon-rain"]);
   for (const [key, scene] of live) {
@@ -197,6 +204,8 @@ test("five photo presets, three live wallpapers and four gradients are available
   assert.equal(core.getSceneType("aurora"), "gradient");
   for (const [key, scene] of photos) {
     assert.ok(scene.name.trim().length > 0, `missing name: ${key}`);
+    assert.equal(scene.anime, undefined, `photo preset should not declare anime fx: ${key}`);
+    assert.equal(core.getSceneGroup(key), "photos");
     const imagePath = path.join(__dirname, "..", scene.image);
     assert.ok(fs.existsSync(imagePath), `missing image: ${scene.image}`);
     assert.ok(fs.statSync(imagePath).size > 80 * 1024, `image too small: ${key}`);
@@ -206,6 +215,32 @@ test("five photo presets, three live wallpapers and four gradients are available
     assert.ok(fs.existsSync(path.join(__dirname, "..", preview[1])), `missing thumbnail: ${key}`);
     assert.equal(core.normalizeSettings({ scene: key }).scene, key);
     assert.equal(core.getSceneType(key), "photo");
+  }
+  for (const [key, scene] of anime) {
+    assert.ok(Array.from(scene.name).length === 2, `anime scene name should be two Chinese chars: ${key}`);
+    assert.ok(/^[\u4e00-\u9fff]{2}$/.test(scene.name), `anime scene name is not pure Chinese: ${key}`);
+    assert.equal(core.getSceneType(key), "anime");
+    assert.equal(core.getSceneGroup(key), "anime");
+    assert.equal(scene.group, "anime");
+    assert.ok(scene.anime === "hills" || scene.anime === "coast" || scene.anime === "night", `bad anime fx key: ${key}`);
+    assert.ok(fs.existsSync(path.join(__dirname, "..", scene.image)), `missing anime image: ${scene.image}`);
+    const preview = /url\("([^"]+)"\)/.exec(scene.preview);
+    assert.ok(preview && preview[1].endsWith("-thumb.webp"), `bad anime thumbnail path: ${key}`);
+    assert.ok(fs.existsSync(path.join(__dirname, "..", preview[1])), `missing anime thumbnail: ${key}`);
+    assert.equal(core.normalizeSettings({ scene: key }).scene, key);
+  }
+  assert.deepEqual(anime.map(([key]) => key), ["anime-hills", "anime-coast", "anime-night"]);
+  assert.deepEqual(anime.map(([, scene]) => scene.anime), ["hills", "coast", "night"]);
+  for (const [key] of live) {
+    assert.equal(core.getSceneGroup(key), "live");
+  }
+  for (const [key] of gradients) {
+    assert.equal(core.getSceneGroup(key), "gradients");
+  }
+  // Old scene ids keep working after the anime group was added.
+  for (const key of ["winter", "forest", "mist", "fjord", "meadow", "starfall", "aurora-live", "neon-rain", "aurora", "dawn", "tide", "dusk"]) {
+    assert.equal(core.normalizeSettings({ scene: key }).scene, key);
+    assert.ok(Array.isArray(core.SCENES[key].name) === false && core.SCENES[key].name.length > 0);
   }
   for (const [key, scene] of gradients) {
     assert.equal(scene.image, undefined, `gradient should not have image: ${key}`);
@@ -549,6 +584,39 @@ test("live wallpaper quality controller lowers frame rate on slow frames and low
   q.reset();
   assert.equal(q.level, "full");
   assert.ok(Math.abs(q.interval() - lw.FRAME_INTERVALS.full) < 1e-6);
+});
+
+test("anime ambient fx module exposes the three scene effects and a frame-rate controller", () => {
+  const fx = require("../lib/anime-fx.js");
+  assert.deepEqual(fx.EFFECT_KEYS, ["hills", "coast", "night", "title"]);
+  for (const key of ["hills", "coast", "night"]) {
+    assert.equal(fx.hasEffect(key), true, `missing anime fx: ${key}`);
+  }
+  assert.equal(fx.hasEffect("nonexistent"), false);
+  assert.equal(fx.hasEffect(null), false);
+
+  const q = fx.createQualityController();
+  assert.equal(q.level, "full");
+  assert.ok(Math.abs(q.interval() - fx.FRAME_INTERVALS.full) < 1e-6);
+  let t = 0;
+  for (let index = 0; index < 24; index += 1) {
+    const next = t + 60;
+    q.noteFrame(next, t);
+    t = next;
+  }
+  assert.notEqual(q.level, "full");
+  assert.ok(q.interval() >= fx.FRAME_INTERVALS.medium);
+  q.setBattery(true);
+  assert.equal(q.level, "low");
+  q.reset();
+  assert.equal(q.level, "full");
+  assert.ok(Math.abs(q.interval() - fx.FRAME_INTERVALS.full) < 1e-6);
+
+  // Every anime scene declares an fx key that the module can render.
+  for (const [key, scene] of Object.entries(core.SCENES)) {
+    if (!scene.anime) continue;
+    assert.equal(fx.hasEffect(scene.anime), true, `scene ${key} points at missing fx ${scene.anime}`);
+  }
 });
 
 test("notes and rotation helpers stay within limits", () => {
