@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN" data-scene="winter" data-scene-type="photo" data-motion="on">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>雾屿 · 新标签页</title>
+    <link rel="icon" href="assets/icon32.png">
+    <link rel="stylesheet" href="newtab.css">
+  </head>
+  <body>
+    <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 7h7M16 7h4M4 17h1M10 17h10M4 12h4M13 12h7"/>
+        <circle cx="13.5" cy="7" r="2.2"/>
+        <circle cx="7.5" cy="17" r="2.2"/>
+        <circle cx="10.5" cy="12" r="2.2"/>
+      </symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24">
+        <path d="M12 19V5M6 11l6-6 6 6"/>
+      </symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6"/>
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="m5 12.5 4.5 4.5L19 7.5"/>
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14"/>
+      </symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24">
+        <path d="M4 20h4.2L19 9.2 15.8 6 5 16.8 4 20Z"/>
+        <path d="m13.8 8 3.2 3.2"/>
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24">
+        <path d="M4 7h16M9 7V4.5h6V7M6.5 7l.9 12.5h9.2L17.5 7M10 11v5.5M14 11v5.5"/>
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18"/>
+      </symbol>
+      <symbol id="i-image" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="3"/>
+        <circle cx="8.5" cy="9.5" r="1.5"/>
+        <path d="m21 15-5-5L5 20"/>
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5M5 20h14"/>
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 4v12M7.5 11.5 12 16l4.5-4.5M5 20h14"/>
+      </symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+        <path d="M3 3v5h5"/>
+      </symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24">
+        <path d="m18 14 4 4-4 4"/>
+        <path d="m18 2 4 4-4 4"/>
+        <path d="M2 18h1.97a4 4 0 0 0 3.3-1.7l5.46-8.6a4 4 0 0 1 3.3-1.7H22"/>
+        <path d="M2 6h1.97a4 4 0 0 1 3.6 2.2"/>
+        <path d="M22 18h-6.04a4 4 0 0 1-3.3-1.8l-.36-.45"/>
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/>
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="6.5"/>
+        <path d="m16 16 4.5 4.5"/>
+      </symbol>
+      <symbol id="i-history" viewBox="0 0 24 24">
+        <path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2"/>
+        <path d="M3 4v4.5h4.5"/>
+        <path d="M12 7.5V12l3 2"/>
+      </symbol>
+      <symbol id="i-sparkles" viewBox="0 0 24 24">
+        <path d="m12 3 1.5 4.2L18 9l-4.5 1.8L12 15l-1.5-4.2L6 9l4.5-1.8L12 3Z"/>
+        <path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/>
+      </symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24">
+        <path d="M7 17 17 7M8 7h9v9"/>
+      </symbol>
+    </svg>
+
+    <div class="backdrop" aria-hidden="true">
+      <div class="scene">
+        <div class="orbs">
+          <span class="orb orb-a"></span>
+          <span class="orb orb-b"></span>
+          <span class="orb orb-c"></span>
+          <span class="orb orb-d"></span>
+        </div>
+      </div>
+      <canvas id="live-canvas" class="live-canvas" aria-hidden="true"></canvas>
+      <img id="wallpaper-image" class="wallpaper-image" alt="" decoding="async">
+      <div class="scene-shade"></div>
+      <div class="scene-atmosphere" aria-hidden="true"></div>
+      <div class="pointer-light" aria-hidden="true"></div>
+      <div class="grain"></div>
+    </div>
+
+    <div class="app">
+      <header class="topbar">
+        <div class="brand glass-chip" aria-label="雾屿 Mirage">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">雾屿</span>
+          <span class="brand-latin" aria-hidden="true">MIRAGE</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="scene-switch" class="scene-switch" type="button" aria-label="切换场景，当前为 雪湖" title="换一张风景">
+            <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>
+            <span id="scene-switch-label">雪湖</span>
+          </button>
+          <button id="open-settings" class="icon-button" type="button" aria-label="打开设置" title="设置" aria-haspopup="dialog" aria-expanded="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="stage">
+        <h1 class="sr-only">雾屿 · 新标签页</h1>
+        <section class="hero" aria-label="搜索与快捷入口">
+          <div class="hero-primary">
+          <div id="clock-block" class="clock-block">
+            <p class="eyebrow">
+              <span class="daypart-icon" aria-hidden="true">
+                <svg class="icon"><use id="daypart-use" href="#i-sun"></use></svg>
+              </span>
+              <span id="greeting">你好</span>
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span id="date-label"></span>
+            </p>
+            <time id="clock" class="clock" datetime="">
+              <span id="clock-period" class="clock-period" hidden></span>
+              <span id="clock-main" class="clock-main"><span id="clock-hours">--</span><span class="clock-colon">:</span><span id="clock-minutes">--</span></span>
+            </time>
+          </div>
+
+          <form id="search-form" class="search-shell" role="search">
+            <button id="engine-button" class="engine-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="engine-menu" aria-label="切换搜索引擎，当前为 Bing">
+              <img id="engine-logo" class="engine-logo" src="assets/engines/bing.svg" alt="" width="28" height="28" draggable="false">
+              <span id="engine-name" class="sr-only">Bing</span>
+              <svg class="icon engine-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+            </button>
+            <span class="search-divider" aria-hidden="true"></span>
+            <input id="query" class="search-input" type="text" name="q" role="combobox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autofocus aria-label="搜索网页或输入网址" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false" placeholder="搜索网页，或输入网址">
+            <span class="search-kbd" aria-hidden="true"><kbd>/</kbd></span>
+            <button class="search-submit" type="submit" aria-label="搜索" title="搜索">
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+            </button>
+            <div id="engine-menu" class="engine-menu" role="menu" aria-label="选择搜索引擎" hidden></div>
+            <div id="search-suggestions" class="search-suggestions" role="listbox" aria-label="搜索建议" hidden></div>
+          </form>
+          </div>
+
+          <div id="shortcuts-section" class="shortcuts-wrap">
+            <div class="shortcut-divider" aria-hidden="true"></div>
+            <h2 class="sr-only">快捷入口</h2>
+            <div id="shortcuts" class="shortcuts"></div>
+          </div>
+
+          <section id="quote-block" class="quote-block" aria-label="随机诗句">
+            <span class="quote-mark" aria-hidden="true">“</span>
+            <div class="quote-copy" aria-live="polite" aria-atomic="true">
+              <blockquote id="quote-text" class="quote-text"></blockquote>
+              <p class="quote-meta">
+                <span id="quote-kind" class="quote-kind"></span>
+                <span id="quote-source" class="quote-source"></span>
+              </p>
+            </div>
+            <button id="quote-refresh" class="quote-refresh" type="button" title="换一句" aria-label="随机换一句">
+              <svg class="icon" aria-hidden="true"><use href="#i-shuffle"></use></svg>
+            </button>
+          </section>
+        </section>
+      </main>
+
+      <footer class="page-foot">
+        <span>不收集数据 · 设置随 Chrome 同步</span>
+      </footer>
+    </div>
+
+    <dialog id="shortcut-dialog" class="modal-dialog" aria-labelledby="shortcut-dialog-title">
+      <form id="shortcut-form" class="modal-card" novalidate>
+        <div class="modal-head">
+          <div>
+            <p class="sheet-kicker">Quick link</p>
+            <h2 id="shortcut-dialog-title">添加快捷方式</h2>
+          </div>
+          <button id="close-shortcut-dialog" class="icon-button modal-close" type="button" aria-label="关闭">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+          </button>
+        </div>
+        <label class="field" for="shortcut-url">
+          <span>网址</span>
+          <input id="shortcut-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github.com" maxlength="2048" aria-describedby="shortcut-error">
+        </label>
+        <label class="field" for="shortcut-title">
+          <span>名称 <em>可选，留空就用域名</em></span>
+          <input id="shortcut-title" type="text" autocomplete="off" placeholder="例如 GitHub" maxlength="28">
+        </label>
+        <p id="shortcut-error" class="form-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button id="shortcut-cancel" class="button-ghost" type="button">取消</button>
+          <button id="shortcut-save" class="button-primary" type="submit">添加</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog" class="sheet-dialog" aria-labelledby="settings-title">
+      <div class="sheet-panel">
+        <header class="sheet-head">
+          <div>
+            <p class="sheet-kicker">Preferences</p>
+            <h2 id="settings-title">设置</h2>
+          </div>
+          <button id="close-settings" class="icon-button sheet-close" type="button" aria-label="关闭设置">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+          </button>
+        </header>
+        <div class="sheet-body">
+          <section class="sheet-section" aria-labelledby="scene-heading">
+            <div class="section-heading">
+              <h3 id="scene-heading">场景</h3>
+              <p>挑一张风景，或让画面流动起来。</p>
+            </div>
+            <div id="scene-options" class="scene-groups" role="radiogroup" aria-label="背景场景"></div>
+          </section>
+
+          <section class="sheet-section">
+            <div class="section-heading">
+              <h3>自定义背景</h3>
+              <p>也可以换成自己的照片。</p>
+            </div>
+            <div class="custom-card">
+              <div id="wallpaper-thumb" class="custom-thumb" aria-hidden="true">
+                <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>
+              </div>
+              <div class="custom-info">
+                <div class="custom-title-row">
+                  <strong>自定义图片</strong>
+                  <span id="wallpaper-active" class="active-tag" hidden>使用中</span>
+                </div>
+                <p id="wallpaper-meta" class="custom-meta">仅保存在本机，不会同步或导出</p>
+                <div class="custom-actions">
+                  <button id="wallpaper-use" class="mini-button mini-primary" type="button" hidden>使用这张</button>
+                  <button id="wallpaper-upload" class="mini-button" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+                    <span id="wallpaper-upload-label">上传图片</span>
+                  </button>
+                  <button id="wallpaper-remove" class="mini-button mini-danger" type="button" hidden>移除</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="sheet-section">
+            <div class="section-heading">
+              <h3>质感</h3>
+              <p>调整雾面的厚度与背景的深浅。</p>
+            </div>
+            <div class="range-group">
+              <label class="range-label" for="glass-blur">
+                <span>玻璃模糊</span>
+                <output id="glass-blur-value" for="glass-blur">26 px</output>
+              </label>
+              <input id="glass-blur" class="range" type="range" min="8" max="40" step="1" value="26">
+            </div>
+            <div class="range-group">
+              <label class="range-label" for="scene-dim">
+                <span>背景压暗</span>
+                <output id="scene-dim-value" for="scene-dim">22%</output>
+              </label>
+              <input id="scene-dim" class="range" type="range" min="0" max="60" step="1" value="22">
+            </div>
+            <label class="switch-row">
+              <span class="switch-copy"><strong>背景动效</strong><small>让光斑缓慢流动</small></span>
+              <input id="toggle-motion" class="switch" type="checkbox">
+            </label>
+          </section>
+
+          <section class="sheet-section">
+            <div class="section-heading">
+              <h3>默认搜索引擎</h3>
+              <p>搜索框会优先使用它。</p>
+            </div>
+            <div id="engine-options" class="engine-options" role="radiogroup" aria-label="默认搜索引擎"></div>
+          </section>
+
+          <section class="sheet-section" aria-labelledby="suggestions-heading">
+            <div class="section-heading">
+              <h3 id="suggestions-heading">搜索联想</h3>
+              <p>随输入给出可能的搜索词，全部在本机生成。</p>
+            </div>
+            <label class="switch-row">
+              <span class="switch-copy"><strong>输入时显示建议</strong><small>结合本地常用词、最近搜索和组合模板，不把输入发送到网络</small></span>
+              <input id="toggle-suggestions" class="switch" type="checkbox">
+            </label>
+            <button id="clear-search-history" class="history-clear" type="button" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>清除最近搜索
+            </button>
+          </section>
+
+          <section class="sheet-section">
+            <div class="section-heading">
+              <h3>显示内容</h3>
+              <p>只留下你真正需要的。</p>
+            </div>
+            <label class="switch-row">
+              <span class="switch-copy"><strong>显示时钟</strong><small>在面板上方显示当前时间</small></span>
+              <input id="toggle-clock" class="switch" type="checkbox">
+            </label>
+            <label class="switch-row">
+              <span class="switch-copy"><strong>24 小时制</strong><small>关闭后使用上午 / 下午</small></span>
+              <input id="toggle-24h" class="switch" type="checkbox">
+            </label>
+            <label class="switch-row">
+              <span class="switch-copy"><strong>显示快捷入口</strong><small>显示并编辑常用网站</small></span>
+              <input id="toggle-shortcuts" class="switch" type="checkbox">
+            </label>
+            <label class="switch-row">
+              <span class="switch-copy"><strong>显示随机诗句</strong><small>每次打开随机换一句，可随时点按切换</small></span>
+              <input id="toggle-quote" class="switch" type="checkbox">
+            </label>
+          </section>
+
+          <section class="sheet-section">
+            <div class="section-heading">
+              <h3>数据与备份</h3>
+              <p>换设备时带上你的偏好与快捷入口。</p>
+            </div>
+            <div class="data-actions">
+              <button id="export-settings" class="pill-button" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>导出设置
+              </button>
+              <button id="import-settings" class="pill-button" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>导入设置
+              </button>
+              <button id="reset-settings" class="pill-button danger" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg><span id="reset-label">恢复默认</span>
+              </button>
+            </div>
+            <p class="sheet-note">设置通过 Chrome 同步；自定义背景与最近搜索只保存在本机，不包含在导出文件中。导入或恢复后，可以在提示条上撤销。</p>
+          </section>
+
+          <p class="sheet-version">雾屿 Mirage · v0.8.0<br>诗词典藏均取自公版古籍，不收集数据，也没有账号。</p>
+        </div>
+      </div>
+    </dialog>
+
+    <input id="wallpaper-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden>
+    <input id="import-input" type="file" accept="application/json,.json" hidden>
+
+    <div id="toast" class="toast" popover="manual" role="status" aria-live="polite">
+      <span id="toast-message"></span>
+      <button id="toast-action" class="toast-action" type="button" hidden></button>
+    </div>
+
+    <script src="lib/quotes.js" defer></script>
+    <script src="lib/core.js" defer></script>
+    <script src="lib/suggest.js" defer></script>
+    <script src="lib/live-wallpaper.js" defer></script>
+    <script src="newtab.js" defer></script>
+  </body>
+</html>
