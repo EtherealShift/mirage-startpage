@@ -19,8 +19,13 @@
   --quote-bottom: clamp(36px, 4.5vh, 48px);
   --home-pt: clamp(20px, 9vh, 120px);
   --home-pb: clamp(16px, 4vh, 48px);
-  --glass-blur: 26px;
-  --scene-dim: 0.22;
+  --glass-blur: 20px;
+  --scene-dim: 0.12;
+  /* v0.15: user-tunable background veil (0–0.6). 1 = the scene's per-scene
+     edge gradient; 0 removes it completely; 2 doubles it. Extra shade comes
+     from --scene-dim so the two controls do not double-count. */
+  --scene-veil: 0.25;
+  --scene-veil-alpha: 0.25;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --glow-a: 117, 243, 219;
   --glow-b: 137, 160, 255;
@@ -62,7 +67,8 @@
   --veil-6: 0.5;
   --scene-card-base: rgba(8, 13, 28, 0.3);
   --scene-text-shadow: 0 1px 3px rgba(3, 8, 20, 0.52), 0 2px 16px rgba(3, 8, 20, 0.34);
-  --scene-hero-veil: radial-gradient(ellipse at center, rgba(4, 9, 23, 0.4) 0%, rgba(4, 9, 23, 0.25) 42%, transparent 74%);
+  --scene-hero-veil: linear-gradient(180deg, rgba(4, 9, 23, 0.2) 0%, rgba(4, 9, 23, 0) 26%, rgba(4, 9, 23, 0) 74%, rgba(4, 9, 23, 0.16) 100%);
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.3) 0%, rgba(3, 8, 20, 0.05) 18%, rgba(3, 8, 20, 0) 30%, rgba(3, 8, 20, 0) 68%, rgba(3, 8, 20, 0.1) 82%, rgba(3, 8, 20, 0.34) 100%);
 }
 
 html[data-scene="winter"] {
@@ -76,12 +82,13 @@ html[data-scene="winter"] {
   --scene-photo: url("assets/wallpapers/winter-lake.webp");
   --scene-photo-position: 50% 55%;
   --photo-duration: 42s;
-  --veil-1: 0.56;
-  --veil-2: 0.38;
-  --veil-3: 0.26;
-  --veil-4: 0.24;
-  --veil-5: 0.34;
-  --veil-6: 0.5;
+  --veil-1: 0.28;
+  --veil-2: 0.12;
+  --veil-3: 0.04;
+  --veil-4: 0.04;
+  --veil-5: 0.09;
+  --veil-6: 0.29;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --fx-rgb: 236, 246, 255;
   --fx-opacity: 0.58;
   --fx-duration: 26s;
@@ -98,12 +105,13 @@ html[data-scene="forest"] {
   --scene-photo: url("assets/wallpapers/sunlit-forest.webp");
   --scene-photo-position: 50% 54%;
   --photo-duration: 36s;
-  --veil-1: 0.48;
-  --veil-2: 0.32;
-  --veil-3: 0.24;
-  --veil-4: 0.24;
-  --veil-5: 0.36;
-  --veil-6: 0.52;
+  --veil-1: 0.24;
+  --veil-2: 0.10;
+  --veil-3: 0.04;
+  --veil-4: 0.04;
+  --veil-5: 0.09;
+  --veil-6: 0.30;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --fx-rgb: 228, 250, 170;
   --fx-opacity: 0.42;
   --fx-duration: 34s;
@@ -120,12 +128,13 @@ html[data-scene="mist"] {
   --scene-photo: url("assets/wallpapers/misty-ridge.webp");
   --scene-photo-position: 50% 58%;
   --photo-duration: 46s;
-  --veil-1: 0.64;
-  --veil-2: 0.56;
-  --veil-3: 0.42;
-  --veil-4: 0.32;
-  --veil-5: 0.32;
-  --veil-6: 0.42;
+  --veil-1: 0.32;
+  --veil-2: 0.18;
+  --veil-3: 0.07;
+  --veil-4: 0.05;
+  --veil-5: 0.08;
+  --veil-6: 0.24;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --fx-rgb: 236, 244, 255;
   --fx-opacity: 0.28;
   --fx-duration: 42s;
@@ -142,12 +151,13 @@ html[data-scene="fjord"] {
   --scene-photo: url("assets/wallpapers/blue-fjord.webp");
   --scene-photo-position: 52% 58%;
   --photo-duration: 38s;
-  --veil-1: 0.58;
-  --veil-2: 0.44;
-  --veil-3: 0.3;
-  --veil-4: 0.24;
-  --veil-5: 0.3;
-  --veil-6: 0.46;
+  --veil-1: 0.29;
+  --veil-2: 0.14;
+  --veil-3: 0.05;
+  --veil-4: 0.04;
+  --veil-5: 0.08;
+  --veil-6: 0.27;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --fx-rgb: 202, 237, 255;
   --fx-opacity: 0.42;
   --fx-duration: 24s;
@@ -164,12 +174,13 @@ html[data-scene="meadow"] {
   --scene-photo: url("assets/wallpapers/golden-meadow.webp");
   --scene-photo-position: 50% 58%;
   --photo-duration: 40s;
-  --veil-1: 0.56;
-  --veil-2: 0.46;
-  --veil-3: 0.36;
-  --veil-4: 0.28;
-  --veil-5: 0.34;
-  --veil-6: 0.5;
+  --veil-1: 0.28;
+  --veil-2: 0.15;
+  --veil-3: 0.06;
+  --veil-4: 0.04;
+  --veil-5: 0.09;
+  --veil-6: 0.29;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --fx-rgb: 255, 222, 156;
   --fx-opacity: 0.48;
   --fx-duration: 32s;
@@ -183,6 +194,7 @@ html[data-scene="starfall"] {
   --orb-d: #6b6fe0;
   --glow-a: 160, 192, 255;
   --glow-b: 186, 148, 255;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
 }
 
 html[data-scene="aurora-live"] {
@@ -193,6 +205,7 @@ html[data-scene="aurora-live"] {
   --orb-d: #5bb6cc;
   --glow-a: 120, 245, 190;
   --glow-b: 145, 148, 255;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
 }
 
 html[data-scene="neon-rain"] {
@@ -203,6 +216,7 @@ html[data-scene="neon-rain"] {
   --orb-d: #9478ff;
   --glow-a: 255, 130, 205;
   --glow-b: 102, 214, 255;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
 }
 
 html[data-scene="aurora"] {
@@ -211,6 +225,7 @@ html[data-scene="aurora"] {
   --orb-b: #8b8dff;
   --orb-c: #ff7a96;
   --orb-d: #2aa9ff;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
 }
 
 html[data-scene="dawn"] {
@@ -221,6 +236,7 @@ html[data-scene="dawn"] {
   --orb-d: #ffd38a;
   --glow-a: 255, 207, 143;
   --glow-b: 255, 150, 180;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
 }
 
 html[data-scene="tide"] {
@@ -231,6 +247,7 @@ html[data-scene="tide"] {
   --orb-d: #7ce8d5;
   --glow-a: 105, 240, 229;
   --glow-b: 120, 184, 255;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
 }
 
 html[data-scene="dusk"] {
@@ -241,6 +258,7 @@ html[data-scene="dusk"] {
   --orb-d: #ffbd6b;
   --glow-a: 255, 184, 124;
   --glow-b: 213, 147, 255;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
 }
 
 /* Anime presets: bright painted stills + Canvas particle layers. The veil
@@ -258,12 +276,13 @@ html[data-scene="anime-hills"] {
   --scene-photo-position: 50% 52%;
   --photo-duration: 44s;
   --scene-drift-scale: 1.085;
-  --veil-1: 0.52;
-  --veil-2: 0.42;
-  --veil-3: 0.3;
-  --veil-4: 0.3;
-  --veil-5: 0.38;
-  --veil-6: 0.58;
+  --veil-1: 0.26;
+  --veil-2: 0.13;
+  --veil-3: 0.05;
+  --veil-4: 0.05;
+  --veil-5: 0.10;
+  --veil-6: 0.34;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --scene-card-base: rgba(7, 14, 32, 0.48);
   --scene-chip-tint: rgba(9, 16, 36, 0.42);
   --scene-card-hover: rgba(7, 14, 32, 0.54);
@@ -285,12 +304,13 @@ html[data-scene="anime-coast"] {
   --scene-photo-position: 50% 52%;
   --photo-duration: 42s;
   --scene-drift-scale: 1.085;
-  --veil-1: 0.54;
-  --veil-2: 0.44;
-  --veil-3: 0.34;
-  --veil-4: 0.32;
-  --veil-5: 0.4;
-  --veil-6: 0.6;
+  --veil-1: 0.27;
+  --veil-2: 0.14;
+  --veil-3: 0.05;
+  --veil-4: 0.05;
+  --veil-5: 0.10;
+  --veil-6: 0.35;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --scene-card-base: rgba(26, 14, 38, 0.5);
   --scene-chip-tint: rgba(28, 16, 40, 0.44);
   --scene-card-hover: rgba(26, 14, 38, 0.56);
@@ -312,12 +332,13 @@ html[data-scene="anime-night"] {
   --scene-photo-position: 50% 50%;
   --photo-duration: 46s;
   --scene-drift-scale: 1.085;
-  --veil-1: 0.44;
-  --veil-2: 0.32;
-  --veil-3: 0.22;
-  --veil-4: 0.24;
-  --veil-5: 0.34;
-  --veil-6: 0.56;
+  --veil-1: 0.22;
+  --veil-2: 0.10;
+  --veil-3: 0.04;
+  --veil-4: 0.04;
+  --veil-5: 0.09;
+  --veil-6: 0.32;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --scene-card-base: rgba(4, 9, 26, 0.5);
   --scene-chip-tint: rgba(4, 9, 26, 0.46);
   --scene-card-hover: rgba(4, 9, 26, 0.56);
@@ -343,12 +364,13 @@ html[data-scene="magnolia-court"] {
   --scene-photo-position: 50% 50%;
   --photo-duration: 58s;
   --scene-drift-scale: 1.07;
-  --veil-1: 0.52;
-  --veil-2: 0.4;
-  --veil-3: 0.28;
-  --veil-4: 0.3;
-  --veil-5: 0.52;
-  --veil-6: 0.68;
+  --veil-1: 0.26;
+  --veil-2: 0.13;
+  --veil-3: 0.04;
+  --veil-4: 0.05;
+  --veil-5: 0.14;
+  --veil-6: 0.39;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --scene-card-base: rgba(14, 22, 34, 0.5);
   --scene-chip-tint: rgba(14, 22, 34, 0.46);
   --scene-card-hover: rgba(14, 22, 34, 0.56);
@@ -374,12 +396,13 @@ html[data-scene="anime-sky"] {
   --scene-photo-position: 50% 50%;
   --photo-duration: 52s;
   --scene-drift-scale: 1.075;
-  --veil-1: 0.46;
-  --veil-2: 0.4;
-  --veil-3: 0.34;
-  --veil-4: 0.36;
-  --veil-5: 0.46;
-  --veil-6: 0.66;
+  --veil-1: 0.23;
+  --veil-2: 0.13;
+  --veil-3: 0.05;
+  --veil-4: 0.06;
+  --veil-5: 0.12;
+  --veil-6: 0.38;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --scene-card-base: rgba(22, 18, 46, 0.54);
   --scene-chip-tint: rgba(22, 18, 46, 0.5);
   --scene-card-hover: rgba(22, 18, 46, 0.6);
@@ -404,12 +427,13 @@ html[data-scene="jiangnan"] {
   --scene-photo-position: 50% 50%;
   --photo-duration: 56s;
   --scene-drift-scale: 1.075;
-  --veil-1: 0.56;
-  --veil-2: 0.48;
-  --veil-3: 0.4;
-  --veil-4: 0.42;
-  --veil-5: 0.52;
-  --veil-6: 0.7;
+  --veil-1: 0.28;
+  --veil-2: 0.15;
+  --veil-3: 0.06;
+  --veil-4: 0.07;
+  --veil-5: 0.14;
+  --veil-6: 0.41;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --scene-card-base: rgba(18, 24, 34, 0.56);
   --scene-chip-tint: rgba(18, 24, 34, 0.52);
   --scene-card-hover: rgba(18, 24, 34, 0.62);
@@ -434,12 +458,13 @@ html[data-scene="palace-snow"] {
   --scene-photo-position: 50% 50%;
   --photo-duration: 56s;
   --scene-drift-scale: 1.07;
-  --veil-1: 0.42;
-  --veil-2: 0.32;
-  --veil-3: 0.26;
-  --veil-4: 0.34;
-  --veil-5: 0.46;
-  --veil-6: 0.6;
+  --veil-1: 0.21;
+  --veil-2: 0.10;
+  --veil-3: 0.04;
+  --veil-4: 0.05;
+  --veil-5: 0.12;
+  --veil-6: 0.35;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --scene-card-base: rgba(10, 12, 32, 0.52);
   --scene-chip-tint: rgba(10, 12, 32, 0.48);
   --scene-card-hover: rgba(10, 12, 32, 0.58);
@@ -453,6 +478,61 @@ html[data-scene="palace-snow"] {
    left and a reflective stream at the bottom. The top centre (clock area)
    gets a friendly darkening to tame the sun; the bottom lifts for the
    footer. */
+html[data-scene="anime-girl"] {
+  --scene-base: linear-gradient(160deg, #1c1230 0%, #3b2348 48%, #5a3550 100%);
+  --orb-a: #ffd6ef;
+  --orb-b: #ffb0d8;
+  --orb-c: #ffe4b8;
+  --orb-d: #c2a4ff;
+  --glow-a: 255, 214, 240;
+  --glow-b: 255, 196, 224;
+  --scene-photo: url("assets/wallpapers/anime-girl.webp");
+  --scene-photo-position: 50% 42%;
+  --photo-duration: 46s;
+  --veil-1: 0.28;
+  --veil-2: 0.12;
+  --veil-3: 0.04;
+  --veil-4: 0.04;
+  --veil-5: 0.09;
+  --veil-6: 0.3;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
+  --fx-rgb: 255, 236, 250;
+  --fx-opacity: 0.5;
+  --fx-duration: 30s;
+  --scene-card-base: rgba(7, 14, 32, 0.48);
+  --scene-chip-tint: rgba(9, 16, 36, 0.42);
+  --scene-chip-hover: rgba(14, 24, 50, 0.62);
+  --scene-text-shadow: 0 1px 3px rgba(5, 12, 28, 0.68), 0 2px 16px rgba(5, 12, 28, 0.48);
+  --scene-hero-veil: linear-gradient(180deg, rgba(4, 9, 23, 0.2) 0%, rgba(4, 9, 23, 0) 26%, rgba(4, 9, 23, 0) 74%, rgba(4, 9, 23, 0.16) 100%);
+}
+html[data-scene="anime-girl2"] {
+  --scene-base: linear-gradient(160deg, #0a0e24 0%, #1b2148 48%, #2c2a5c 100%);
+  --orb-a: #bfd4ff;
+  --orb-b: #9aa8ff;
+  --orb-c: #e6c8ff;
+  --orb-d: #7fd8ff;
+  --glow-a: 186, 208, 255;
+  --glow-b: 160, 176, 255;
+  --scene-photo: url("assets/wallpapers/anime-girl2.webp");
+  --scene-photo-position: 50% 42%;
+  --photo-duration: 46s;
+  --veil-1: 0.28;
+  --veil-2: 0.12;
+  --veil-3: 0.04;
+  --veil-4: 0.04;
+  --veil-5: 0.09;
+  --veil-6: 0.3;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
+  --fx-rgb: 200, 222, 255;
+  --fx-opacity: 0.46;
+  --fx-duration: 34s;
+  --scene-card-base: rgba(7, 14, 32, 0.48);
+  --scene-chip-tint: rgba(9, 16, 36, 0.42);
+  --scene-chip-hover: rgba(14, 24, 50, 0.62);
+  --scene-text-shadow: 0 1px 3px rgba(5, 12, 28, 0.68), 0 2px 16px rgba(5, 12, 28, 0.48);
+  --scene-hero-veil: linear-gradient(180deg, rgba(4, 9, 23, 0.2) 0%, rgba(4, 9, 23, 0) 26%, rgba(4, 9, 23, 0) 74%, rgba(4, 9, 23, 0.16) 100%);
+}
+
 html[data-scene="forest-shrine"] {
   --scene-base: linear-gradient(165deg, #14361f 0%, #244a2e 46%, #1e3a3a 100%);
   --orb-a: #d8f6b4;
@@ -465,12 +545,13 @@ html[data-scene="forest-shrine"] {
   --scene-photo-position: 50% 50%;
   --photo-duration: 52s;
   --scene-drift-scale: 1.075;
-  --veil-1: 0.5;
-  --veil-2: 0.42;
-  --veil-3: 0.34;
-  --veil-4: 0.34;
-  --veil-5: 0.42;
-  --veil-6: 0.58;
+  --veil-1: 0.25;
+  --veil-2: 0.13;
+  --veil-3: 0.05;
+  --veil-4: 0.05;
+  --veil-5: 0.11;
+  --veil-6: 0.34;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
   --scene-card-base: rgba(8, 24, 18, 0.52);
   --scene-chip-tint: rgba(8, 24, 18, 0.48);
   --scene-card-hover: rgba(8, 24, 18, 0.58);
@@ -478,6 +559,40 @@ html[data-scene="forest-shrine"] {
   --scene-chip-hover: rgba(16, 40, 30, 0.68);
   --scene-text-shadow: 0 1px 3px rgba(4, 16, 10, 0.72), 0 2px 18px rgba(4, 16, 10, 0.5);
   --scene-hero-veil: radial-gradient(ellipse 64% 48% at 50% 42%, rgba(4, 16, 10, 0.5) 0%, rgba(4, 16, 10, 0.32) 48%, transparent 78%), radial-gradient(ellipse 48% 34% at 50% 80%, rgba(4, 16, 10, 0.4) 0%, transparent 76%);
+}
+
+/* 「岁末」 (v0.15.1): embossed-paper snow-night courtyard card with a vertical
+   「岁末安好」 calligraphy strip on the left and a golden firework in the
+   upper-right night sky. The paper margins are pale cream, the sky is deep
+   navy, the bottom snow is bright, so the edge veil is light at the very top
+   (night sky + paper), dips across the middle and lifts again at the bright
+   snow and water at the bottom. */
+html[data-scene="suimo"] {
+  --scene-base: linear-gradient(160deg, #12233a 0%, #1f3a52 46%, #6f7d86 100%);
+  --orb-a: #ffd9a8;
+  --orb-b: #ffb27a;
+  --orb-c: #ffe9c4;
+  --orb-d: #9fc3e6;
+  --glow-a: 255, 196, 132;
+  --glow-b: 255, 150, 96;
+  --scene-photo: url("assets/wallpapers/suimo.webp");
+  --scene-photo-position: 50% 50%;
+  --photo-duration: 56s;
+  --scene-drift-scale: 1.07;
+  --veil-1: 0.3;
+  --veil-2: 0.12;
+  --veil-3: 0.05;
+  --veil-4: 0.06;
+  --veil-5: 0.15;
+  --veil-6: 0.4;
+  --scene-veil-grad: linear-gradient(180deg, rgba(3, 8, 20, 0.28) 0%, rgba(3, 8, 20, 0.04) 16%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0) 70%, rgba(3, 8, 20, 0.08) 84%, rgba(3, 8, 20, 0.32) 100%);
+  --scene-card-base: rgba(14, 20, 32, 0.56);
+  --scene-chip-tint: rgba(14, 20, 32, 0.52);
+  --scene-card-hover: rgba(14, 20, 32, 0.62);
+  --scene-card-focus: rgba(14, 20, 32, 0.68);
+  --scene-chip-hover: rgba(26, 34, 52, 0.7);
+  --scene-text-shadow: 0 1px 3px rgba(6, 12, 22, 0.74), 0 2px 18px rgba(6, 12, 22, 0.56);
+  --scene-hero-veil: radial-gradient(ellipse 64% 48% at 50% 42%, rgba(8, 14, 26, 0.5) 0%, rgba(8, 14, 26, 0.32) 46%, transparent 78%), radial-gradient(ellipse 48% 34% at 50% 80%, rgba(8, 14, 26, 0.42) 0%, transparent 76%);
 }
 
 *,
@@ -618,27 +733,6 @@ html[data-scene-transition="in"] .anime-canvas {
   }
 }
 
-/* After a scene switch the hero children re-enter with a gentle stagger so
-   the new backdrop lands first and the content settles on top of it. */
-html[data-scene-transition="in"] .hero .clock-block {
-  animation: scene-card-in 0.62s var(--ease-out) 0.06s both;
-}
-
-html[data-scene-transition="in"] .hero .search-shell {
-  animation: scene-card-in 0.62s var(--ease-out) 0.14s both;
-}
-
-html[data-scene-transition="in"] .hero .shortcuts-wrap {
-  animation: scene-card-in 0.62s var(--ease-out) 0.22s both;
-}
-
-html[data-scene-transition="in"] .hero .notes-block {
-  animation: scene-card-in 0.62s var(--ease-out) 0.3s both;
-}
-
-html[data-scene-transition="in"] .stage > .quote-block {
-  animation: scene-card-in 0.62s var(--ease-out) 0.38s both;
-}
 
 html[data-scene-transition="in"] .hero .clock-block[hidden],
 html[data-scene-transition="in"] .stage > .quote-block[hidden],
@@ -674,20 +768,10 @@ html[data-motion="off"][data-scene-transition="in"] .stage > .quote-block {
 /* Anime presets: each scene defines --scene-hero-veil, --scene-card-base,
    --scene-chip-tint and --scene-text-shadow so legibility is tuned to its
    artwork (pink hills, indigo coast, deep-night lake). */
-html[data-scene-type="anime"] .hero::before {
-  background: var(--scene-hero-veil);
-}
+
 
 html[data-scene-type="anime"] .clock {
   text-shadow: 0 0 42px rgba(var(--glow-a), 0.28), 0 3px 9px rgba(4, 9, 22, 0.5), 0 14px 52px rgba(4, 9, 22, 0.55);
-}
-
-html[data-scene-type="anime"] .search-shell {
-  border-color: rgba(255, 255, 255, 0.28);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
-    0 18px 46px rgba(2, 6, 20, 0.38);
 }
 
 html[data-scene-type="anime"] .quote-block,
@@ -887,10 +971,12 @@ body.has-custom .orbs {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background:
-    linear-gradient(180deg, rgba(3, 8, 20, 0.46) 0%, rgba(3, 8, 20, 0.28) 14%, rgba(3, 8, 20, 0.14) 30%, rgba(3, 8, 20, 0.06) 48%, rgba(3, 8, 20, 0.18) 72%, rgba(3, 8, 20, 0.44) 100%),
-    rgba(3, 6, 17, var(--scene-dim));
-  box-shadow: inset 0 0 180px 20px rgba(2, 5, 15, 0.24);
+  /* v0.15.2: only the edge gradient (top / bottom wings) remains; the old
+     full-screen rgba(3, 6, 17, --scene-dim) block was a flat rectangle over
+     the artwork, so the wallpaper stays crisp and a 0% veil removes it. */
+  background: var(--scene-veil-grad);
+  opacity: var(--scene-veil-alpha);
+  transition: opacity 0.3s ease;
 }
 
 html[data-scene-type="photo"] .scene {
@@ -912,14 +998,7 @@ html[data-scene-type="photo"] .orb {
 }
 
 html[data-scene-type="photo"] .scene-shade {
-  background:
-    linear-gradient(180deg, rgba(3, 9, 20, var(--veil-1, 0.56)) 0%, rgba(3, 9, 20, var(--veil-2, 0.38)) 14%, rgba(3, 9, 20, var(--veil-3, 0.26)) 34%, rgba(3, 9, 20, var(--veil-4, 0.24)) 54%, rgba(3, 9, 20, var(--veil-5, 0.34)) 76%, rgba(3, 9, 20, var(--veil-6, 0.5)) 100%),
-    radial-gradient(ellipse at center, transparent 48%, rgba(2, 5, 15, 0.22) 100%),
-    rgba(3, 6, 17, var(--scene-dim));
-}
-
-html[data-scene-type="photo"] body.has-custom .scene-shade {
-  background: rgba(3, 6, 17, var(--scene-dim));
+  background: var(--scene-veil-grad);
 }
 
 /* ---------- Anime presets (still artwork + Canvas particles) ---------- */
@@ -947,15 +1026,7 @@ html[data-scene-type="anime"] .orb {
 }
 
 html[data-scene-type="anime"] .scene-shade {
-  background:
-    linear-gradient(180deg, rgba(4, 10, 24, var(--veil-1, 0.5)) 0%, rgba(4, 10, 24, var(--veil-2, 0.4)) 14%, rgba(4, 10, 24, var(--veil-3, 0.3)) 34%, rgba(4, 10, 24, var(--veil-4, 0.3)) 56%, rgba(4, 10, 24, var(--veil-5, 0.38)) 78%, rgba(4, 10, 24, var(--veil-6, 0.56)) 100%),
-    linear-gradient(180deg, rgba(3, 7, 20, 0.22) 0%, rgba(3, 7, 20, 0) 12%, rgba(3, 7, 20, 0) 62%, rgba(3, 7, 20, 0.2) 100%),
-    radial-gradient(ellipse at center, transparent 46%, rgba(3, 7, 20, 0.26) 100%),
-    rgba(3, 6, 17, var(--scene-dim));
-}
-
-html[data-scene-type="anime"] body.has-custom .scene-shade {
-  background: rgba(3, 6, 17, var(--scene-dim));
+  background: var(--scene-veil-grad);
 }
 
 /* 「玉兰庭」: the white wall at the bottom and the dark eave at the top are
@@ -964,66 +1035,30 @@ html[data-scene-type="anime"] body.has-custom .scene-shade {
    extra dark band at the eave and above the wall instead of the generic
    vignette alone. */
 html[data-scene="magnolia-court"][data-scene-type="anime"] .scene-shade {
-  background:
-    linear-gradient(180deg, rgba(4, 10, 24, var(--veil-1, 0.52)) 0%, rgba(4, 10, 24, var(--veil-2, 0.4)) 16%, rgba(4, 10, 24, var(--veil-3, 0.28)) 36%, rgba(4, 10, 24, var(--veil-4, 0.3)) 60%, rgba(4, 10, 24, var(--veil-5, 0.52)) 82%, rgba(4, 10, 24, var(--veil-6, 0.68)) 100%),
-    linear-gradient(180deg, rgba(2, 6, 14, 0.28) 0%, rgba(2, 6, 14, 0) 16%, rgba(2, 6, 14, 0) 82%, rgba(10, 14, 22, 0.32) 100%),
-    radial-gradient(ellipse at center, transparent 44%, rgba(3, 7, 20, 0.26) 100%),
-    rgba(3, 6, 17, var(--scene-dim));
-}
-
-html[data-scene="magnolia-court"][data-scene-type="anime"] body.has-custom .scene-shade {
-  background: rgba(3, 6, 17, var(--scene-dim));
+  background: var(--scene-veil-grad);
 }
 
 /* v0.12 anime presets: each gets its own readability shade tuned to where
    the bright artwork sits (see the per-scene --veil-* above). */
 html[data-scene="anime-sky"][data-scene-type="anime"] .scene-shade {
-  background:
-    linear-gradient(180deg, rgba(6, 6, 28, var(--veil-1, 0.46)) 0%, rgba(6, 6, 28, var(--veil-2, 0.4)) 14%, rgba(6, 6, 28, var(--veil-3, 0.34)) 34%, rgba(6, 6, 28, var(--veil-4, 0.36)) 56%, rgba(6, 6, 28, var(--veil-5, 0.46)) 78%, rgba(6, 6, 28, var(--veil-6, 0.66)) 100%),
-    linear-gradient(180deg, rgba(4, 4, 20, 0.18) 0%, rgba(4, 4, 20, 0) 12%, rgba(4, 4, 20, 0) 56%, rgba(4, 4, 20, 0.3) 100%),
-    radial-gradient(ellipse at center, transparent 44%, rgba(6, 6, 24, 0.3) 100%),
-    rgba(3, 6, 17, var(--scene-dim));
-}
-
-html[data-scene="anime-sky"][data-scene-type="anime"] body.has-custom .scene-shade {
-  background: rgba(3, 6, 17, var(--scene-dim));
+  background: var(--scene-veil-grad);
 }
 
 html[data-scene="jiangnan"][data-scene-type="anime"] .scene-shade {
-  background:
-    linear-gradient(180deg, rgba(8, 12, 22, var(--veil-1, 0.56)) 0%, rgba(8, 12, 22, var(--veil-2, 0.48)) 14%, rgba(8, 12, 22, var(--veil-3, 0.4)) 34%, rgba(8, 12, 22, var(--veil-4, 0.42)) 56%, rgba(8, 12, 22, var(--veil-5, 0.52)) 78%, rgba(8, 12, 22, var(--veil-6, 0.7)) 100%),
-    linear-gradient(180deg, rgba(6, 10, 18, 0.26) 0%, rgba(6, 10, 18, 0) 12%, rgba(6, 10, 18, 0) 60%, rgba(6, 10, 18, 0.38) 100%),
-    radial-gradient(ellipse at center, transparent 42%, rgba(6, 10, 18, 0.32) 100%),
-    rgba(3, 6, 17, var(--scene-dim));
-}
-
-html[data-scene="jiangnan"][data-scene-type="anime"] body.has-custom .scene-shade {
-  background: rgba(3, 6, 17, var(--scene-dim));
+  background: var(--scene-veil-grad);
 }
 
 html[data-scene="palace-snow"][data-scene-type="anime"] .scene-shade {
-  background:
-    linear-gradient(180deg, rgba(4, 6, 22, var(--veil-1, 0.42)) 0%, rgba(4, 6, 22, var(--veil-2, 0.32)) 18%, rgba(4, 6, 22, var(--veil-3, 0.26)) 38%, rgba(4, 6, 22, var(--veil-4, 0.34)) 58%, rgba(4, 6, 22, var(--veil-5, 0.46)) 78%, rgba(4, 6, 22, var(--veil-6, 0.6)) 100%),
-    linear-gradient(180deg, rgba(2, 4, 16, 0.18) 0%, rgba(2, 4, 16, 0) 18%, rgba(2, 4, 16, 0) 44%, rgba(2, 4, 16, 0.22) 66%, rgba(2, 4, 16, 0.36) 100%),
-    radial-gradient(ellipse at center, transparent 46%, rgba(3, 6, 20, 0.26) 100%),
-    rgba(3, 6, 17, var(--scene-dim));
-}
-
-html[data-scene="palace-snow"][data-scene-type="anime"] body.has-custom .scene-shade {
-  background: rgba(3, 6, 17, var(--scene-dim));
+  background: var(--scene-veil-grad);
 }
 
 html[data-scene="forest-shrine"][data-scene-type="anime"] .scene-shade {
-  background:
-    linear-gradient(180deg, rgba(4, 14, 10, var(--veil-1, 0.5)) 0%, rgba(4, 14, 10, var(--veil-2, 0.42)) 16%, rgba(4, 14, 10, var(--veil-3, 0.34)) 36%, rgba(4, 14, 10, var(--veil-4, 0.34)) 58%, rgba(4, 14, 10, var(--veil-5, 0.42)) 78%, rgba(4, 14, 10, var(--veil-6, 0.58)) 100%),
-    radial-gradient(ellipse 56% 40% at 50% 30%, rgba(4, 14, 10, 0.24) 0%, transparent 74%),
-    linear-gradient(180deg, rgba(2, 10, 8, 0.16) 0%, rgba(2, 10, 8, 0) 20%, rgba(2, 10, 8, 0) 70%, rgba(2, 10, 8, 0.3) 100%),
-    radial-gradient(ellipse at center, transparent 44%, rgba(3, 10, 10, 0.28) 100%),
-    rgba(3, 6, 17, var(--scene-dim));
+  background: var(--scene-veil-grad);
 }
 
-html[data-scene="forest-shrine"][data-scene-type="anime"] body.has-custom .scene-shade {
-  background: rgba(3, 6, 17, var(--scene-dim));
+
+html[data-scene="suimo"][data-scene-type="anime"] .scene-shade {
+  background: var(--scene-veil-grad);
 }
 
 /* ---------- Video wallpapers (v0.12) ---------- */
@@ -1103,14 +1138,7 @@ html[data-scene-type="live"] .orb {
 }
 
 html[data-scene-type="live"] .scene-shade {
-  background:
-    radial-gradient(ellipse at center, rgba(3, 8, 22, 0) 28%, rgba(3, 8, 22, 0.24) 100%),
-    linear-gradient(180deg, rgba(3, 8, 22, 0.42) 0%, rgba(3, 8, 22, 0.2) 15%, rgba(3, 8, 22, 0.06) 36%, rgba(3, 8, 22, 0.08) 55%, rgba(3, 8, 22, 0.28) 78%, rgba(3, 8, 22, 0.48) 100%),
-    rgba(3, 6, 17, var(--scene-dim));
-}
-
-html[data-scene-type="live"] body.has-custom .scene-shade {
-  background: rgba(3, 6, 17, var(--scene-dim));
+  background: var(--scene-veil-grad);
 }
 
 html[data-scene-transition] body.has-custom .scene,
@@ -1276,8 +1304,8 @@ html[data-motion="off"] .pointer-light {
     inset 0 -1px 0 rgba(0, 0, 0, 0.2),
     inset 0 0 16px rgba(255, 255, 255, 0.04),
     var(--glass-shadow-sm);
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(165%) brightness(1.04);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(165%) brightness(1.04);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%) brightness(1.03);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%) brightness(1.03);
 }
 
 .brand {
@@ -1362,8 +1390,8 @@ html[data-motion="off"] .pointer-light {
     inset 0 -1px 0 rgba(0, 0, 0, 0.2),
     inset 0 0 16px rgba(255, 255, 255, 0.04),
     var(--glass-shadow-sm);
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(165%) brightness(1.04);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(165%) brightness(1.04);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%) brightness(1.03);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%) brightness(1.03);
   cursor: pointer;
   transition: transform 0.24s var(--ease-out), background 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
 }
@@ -1412,8 +1440,8 @@ html[data-motion="off"] .pointer-light {
     inset 0 -1px 0 rgba(0, 0, 0, 0.2),
     inset 0 0 16px rgba(255, 255, 255, 0.04),
     var(--glass-shadow-sm);
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(165%) brightness(1.04);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(165%) brightness(1.04);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%) brightness(1.03);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%) brightness(1.03);
   transition: transform 0.24s var(--ease-out), background 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
 }
 
@@ -1464,9 +1492,44 @@ html[data-motion="off"] .pointer-light {
   flex: none;
 }
 
-.hero .clock-block,
-.hero .search-shell {
+.hero .clock-block {
   flex: none;
+}
+
+.search-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  max-width: 680px;
+  min-height: 56px;
+  padding: 6px 6px 6px 10px;
+  background:
+    radial-gradient(260px circle at var(--glare-x, 26%) var(--glare-y, 0%), rgba(255, 255, 255, 0.18), transparent 64%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 46%),
+    var(--search-base, var(--scene-card-base));
+  border: 1px solid var(--glass-border-hover);
+  border-radius: var(--radius-card);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.24),
+    inset 0 0 28px rgba(255, 255, 255, 0.045),
+    var(--glass-shadow);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(150%) brightness(1.03);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(150%) brightness(1.03);
+  transition: opacity 0.3s ease, box-shadow 0.32s ease, border-color 0.32s ease, transform 0.32s var(--ease-out);
+}
+
+/* Hero children keep their natural width inside the flex column. */
+.hero > .hero-primary .search-shell,
+.hero .hero-primary .search-shell {
+  flex: none;
+}
+
+.hero > .hero-primary .search-shell,
+.hero .hero-primary .search-shell {
+  animation: stagger-up 0.72s var(--ease-out) 0.22s both;
 }
 
 /* Staggered entrance: clock → search → shortcuts → notes → quote. Each child
@@ -1474,10 +1537,6 @@ html[data-motion="off"] .pointer-light {
    animation so the compositor can handle it. */
 .hero .clock-block {
   animation: stagger-up 0.72s var(--ease-out) 0.1s both;
-}
-
-.hero .search-shell {
-  animation: stagger-up 0.72s var(--ease-out) 0.22s both;
 }
 
 .hero .shortcuts-wrap {
@@ -1524,12 +1583,21 @@ html[data-motion="off"] .pointer-light {
 }
 
 /* A borderless reading shadow keeps floating text legible on any backdrop. */
+/* v0.15.2: the old hero veil was a 2%–4% inset rectangle with its own
+   gradient, which showed up as a visible box edge on top of the artwork.
+   The reading veil is now a full-viewport, evenly spread vertical wash with
+   no horizontal edges; it fades out at the top and bottom so there is never
+   a rectangle to see. */
 .hero::before {
   content: "";
-  position: absolute;
-  inset: -6% -4%;
-  z-index: 0;
-  background: var(--scene-hero-veil);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  /* v0.15.2: no extra full-screen wash over the artwork — the perimeter
+     vignette (.scene-shade edge gradient) and text shadow keep copy legible
+     without a visible rectangle. Kept as a transparent hook for scene rules. */
+  background: none;
+  opacity: 0;
   pointer-events: none;
 }
 
@@ -1640,29 +1708,39 @@ html[data-motion="off"] .pointer-light {
 
 /* ---------- Search ---------- */
 
-.search-shell {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  max-width: 680px;
-  min-height: 56px;
-  padding: 6px 6px 6px 10px;
-  background:
-    radial-gradient(260px circle at var(--glare-x, 26%) var(--glare-y, 0%), rgba(255, 255, 255, 0.18), transparent 64%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 46%),
-    var(--search-base, var(--scene-card-base));
-  border: 1px solid var(--glass-border-hover);
-  border-radius: var(--radius-card);
+
+/* Anime scenes tune the card rim / glow (kept after the base card rule so the
+   backdrop-filter declaration above is never the first `.search-shell` block). */
+html[data-scene-type="anime"] .search-shell {
+  border-color: rgba(255, 255, 255, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.24),
-    inset 0 0 28px rgba(255, 255, 255, 0.045),
-    var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(165%) brightness(1.04);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%) brightness(1.04);
-  transition: opacity 0.3s ease, box-shadow 0.32s ease, border-color 0.32s ease, transform 0.32s var(--ease-out);
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 18px 46px rgba(2, 6, 20, 0.38);
+}
+
+/* After a scene switch the hero children re-enter with a gentle stagger so
+   the new backdrop lands first and the content settles on top of it. Kept
+   after the base card rules so a later `animation` shorthand never hides the
+   backdrop-filter declarations above. */
+html[data-scene-transition="in"] .hero .clock-block {
+  animation: scene-card-in 0.62s var(--ease-out) 0.06s both;
+}
+
+html[data-scene-transition="in"] .hero .search-shell {
+  animation: scene-card-in 0.62s var(--ease-out) 0.14s both;
+}
+
+html[data-scene-transition="in"] .hero .shortcuts-wrap {
+  animation: scene-card-in 0.62s var(--ease-out) 0.22s both;
+}
+
+html[data-scene-transition="in"] .hero .notes-block {
+  animation: scene-card-in 0.62s var(--ease-out) 0.3s both;
+}
+
+html[data-scene-transition="in"] .stage > .quote-block {
+  animation: scene-card-in 0.62s var(--ease-out) 0.38s both;
 }
 
 .search-shell::before {
@@ -1972,8 +2050,8 @@ html[data-motion="off"] .pointer-light {
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 22px;
   box-shadow: 0 28px 70px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(calc(var(--glass-blur) * 1.02)) saturate(155%);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.02)) saturate(155%);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(150%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(150%);
   animation: suggestion-in 0.18s var(--ease-out) both;
 }
 
@@ -2129,8 +2207,8 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
     inset 0 -1px 0 rgba(0, 0, 0, 0.22),
     inset 0 0 18px rgba(255, 255, 255, 0.04),
     var(--glass-shadow-sm);
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(160%) brightness(1.04);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(160%) brightness(1.04);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%) brightness(1.03);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%) brightness(1.03);
   transition: transform 0.32s var(--ease-out), border-color 0.3s ease, box-shadow 0.32s ease, opacity 0.25s ease;
 }
 
@@ -2315,8 +2393,8 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   background: rgba(255, 255, 255, 0.05);
   border: 1px dashed rgba(255, 255, 255, 0.38);
   border-radius: 19px;
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(150%);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(150%);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%);
   transition: transform 0.32s var(--ease-out), background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.25s ease;
 }
 
@@ -2424,8 +2502,8 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
     inset 0 1px 0 rgba(255, 255, 255, 0.24),
     inset 0 -1px 0 rgba(0, 0, 0, 0.22),
     var(--glass-shadow);
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.85)) saturate(155%) brightness(1.03);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.85)) saturate(155%) brightness(1.03);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.6)) saturate(150%) brightness(1.02);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.6)) saturate(150%) brightness(1.02);
 }
 
 .notes-head {
@@ -2720,8 +2798,8 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
     inset 0 0 34px rgba(255, 255, 255, 0.035),
     0 18px 46px rgba(2, 6, 20, 0.3),
     0 2px 8px rgba(2, 6, 20, 0.18);
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.9)) saturate(160%) brightness(1.03);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.9)) saturate(160%) brightness(1.03);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.65)) saturate(150%) brightness(1.02);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.65)) saturate(150%) brightness(1.02);
   transition: border-color 0.3s ease, transform 0.34s var(--ease-out), box-shadow 0.34s ease;
 }
 
@@ -3101,6 +3179,11 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   gap: 10px;
 }
 
+.scene-grid--chinese {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
 .scene-tile--video .scene-anime-badge {
   color: rgba(255, 250, 236, 0.94);
   background: rgba(18, 30, 58, 0.66);
@@ -3174,7 +3257,8 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   aspect-ratio: 16 / 10;
 }
 
-.scene-grid--anime .scene-thumb {
+.scene-grid--anime .scene-thumb,
+.scene-grid--chinese .scene-thumb {
   aspect-ratio: 16 / 10;
 }
 
@@ -4150,14 +4234,16 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   pointer-events: none;
 }
 
-.scene-tile--anime .scene-anime-badge {
+.scene-tile--anime .scene-anime-badge,
+.scene-tile--chinese .scene-anime-badge {
   z-index: 1;
   color: rgba(255, 246, 250, 0.92);
   background: rgba(40, 16, 34, 0.62);
   border-color: rgba(255, 196, 220, 0.32);
 }
 
-.scene-tile--anime .scene-anime-badge::before {
+.scene-tile--anime .scene-anime-badge::before,
+.scene-tile--chinese .scene-anime-badge::before {
   background: rgb(var(--glow-a));
   box-shadow: 0 0 6px rgb(var(--glow-a));
 }
@@ -4487,7 +4573,8 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
     gap: 6px;
   }
 
-  .scene-grid--anime {
+  .scene-grid--anime,
+  .scene-grid--chinese {
     gap: 7px;
   }
 
@@ -4654,14 +4741,13 @@ html[data-scene-type="anime"] .stage > .quote-block {
   background:
     radial-gradient(300px circle at var(--glare-x, 30%) var(--glare-y, 0%), rgba(255, 255, 255, 0.14), transparent 68%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 52%),
-    rgba(6, 10, 24, 0.2),
     var(--scene-card-base);
-  backdrop-filter: blur(calc(var(--glass-blur) * 1.05)) saturate(165%) brightness(0.96);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.05)) saturate(165%) brightness(0.96);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(150%) brightness(0.98);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(150%) brightness(0.98);
 }
 
 html[data-scene-type="anime"] .hero::before {
-  inset: -4% -6%;
+  inset: 0;
 }
 
 html[data-scene-type="anime"][data-scene="jiangnan"] .quote-block,
@@ -4702,13 +4788,498 @@ html[data-scene-type="anime"] .stage > .quote-block .quote-rule::after {
 }
 
 html[data-scene-type="anime"] .shortcut-icon {
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(160%) brightness(1.02);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(160%) brightness(1.02);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%) brightness(1.02);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%) brightness(1.02);
 }
 
 html[data-scene-type="anime"] .search-shell {
-  backdrop-filter: blur(var(--glass-blur)) saturate(165%) brightness(1.02);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%) brightness(1.02);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(150%) brightness(1.02);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.8)) saturate(150%) brightness(1.02);
+}
+
+
+/* ================================================================== */
+/* v0.15 refinement                                                    */
+/* ================================================================== */
+
+/* ---------- (1) Background veil: crisp artwork, edge-only light ------- */
+
+/* The full-screen shade is now a pure edge gradient whose strength is the
+   user's 「背景遮罩强度」 (0–60%) via --scene-veil, applied through the
+   .scene-shade opacity; a custom background gets the same edge gradient so it
+   matches the built-in scenes. Nothing blurs the wallpaper itself. */
+html[data-scene-veil="0"] .scene-shade {
+  opacity: 0;
+}
+
+html[data-scene-veil="0"] .hero::before {
+  opacity: 0;
+}
+
+body.has-custom .scene-shade {
+  background: var(--scene-veil-grad);
+}
+
+/* ---------- (2) Character close-up scenes (蝶影 / 蝶影夜) ----------- */
+
+/* v0.15.2: the subject flag no longer moves anything. v0.15 shifted the hero
+   block and quote card to the left with `margin-left: clamp(8px, 5vw, 96px)`
+   so the character on the right third stayed visible — but that broke the
+   centred composition on every close-up scene (clock, search box, shortcuts
+   and quote card all sat left of centre). The composition is centred again on
+   every scene; only the artwork's own focal point (`object-position`) is
+   tuned so the face stays visible behind the centred block. */
+html[data-subject="on"] .hero {
+  align-items: center;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+
+html[data-subject="on"] .hero-primary,
+html[data-subject="on"] .hero .shortcuts-wrap,
+html[data-subject="on"] .clock-block {
+  align-items: center;
+  text-align: center;
+}
+
+html[data-subject="on"] .eyebrow,
+html[data-subject="on"] .clock,
+html[data-subject="on"] .shortcuts {
+  justify-content: center;
+}
+
+html[data-subject="on"] .shortcut-divider {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+html[data-subject="on"] .stage {
+  align-items: center;
+}
+
+html[data-subject="on"] .search-shell {
+  max-width: 680px;
+}
+
+html[data-subject="on"] .stage > .quote-block {
+  width: min(100%, 400px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+html[data-subject="on"] .quote-copy {
+  text-align: center;
+}
+
+html[data-subject="on"] .quote-meta {
+  justify-content: center;
+}
+
+html[data-subject="on"] .scene-video {
+  object-position: 72% center;
+}
+
+/* ---------- (3) Custom video background (uploaded mp4 / webm) --------- */
+
+/* The uploaded video reuses the wallpaper video layer with a custom class.
+   It is shown only when the user is on a custom video background. */
+.wallpaper-image.is-video,
+body.has-custom-video .wallpaper-image {
+  display: none;
+}
+
+.scene-video.is-custom {
+  display: none;
+}
+
+body.has-custom-video .scene-video.is-custom.is-active {
+  display: block;
+  opacity: 1;
+}
+
+body.has-custom-video .scene-video.is-custom {
+  display: block;
+  opacity: 0;
+}
+
+body.has-custom-video .wallpaper-image {
+  display: none;
+}
+
+body.has-custom-video .orbs,
+body.has-custom-video .scene-atmosphere,
+body.has-custom-video .anime-canvas,
+body.has-custom-video .live-canvas {
+  visibility: hidden;
+  opacity: 0 !important;
+}
+
+/* ---------- (4) Scene tiles: favourite star + video badge ------------- */
+
+.scene-fav {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(6, 10, 24, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s ease, color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ease-out);
+}
+
+.scene-tile:hover .scene-fav,
+.scene-fav:focus-visible,
+.scene-fav[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.scene-fav:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.42);
+  transform: scale(1.08);
+}
+
+.scene-fav[aria-pressed="true"] {
+  color: #ffe27a;
+  background: rgba(40, 32, 8, 0.62);
+  border-color: rgba(255, 226, 122, 0.56);
+}
+
+.scene-fav .icon {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke-width: 1.8;
+}
+
+.scene-fav[aria-pressed="true"] .icon {
+  fill: currentColor;
+}
+
+/* A small "收藏" section above the groups when favourites exist. */
+.scene-fav-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  margin-bottom: 2px;
+  padding: 6px 10px;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.3;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.scene-fav-toggle:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.scene-fav-toggle .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.scene-fav-toggle[aria-pressed="true"] {
+  color: #ffe27a;
+  background: rgba(255, 226, 122, 0.1);
+  border-color: rgba(255, 226, 122, 0.32);
+}
+
+.scene-fav-count {
+  color: var(--ink-faint);
+  font-size: 10.5px;
+}
+
+/* ---------- (5) Clock seconds switch ---------------------------------- */
+
+.clock-seconds {
+  margin-left: 0.12em;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 0.46em;
+  font-weight: 200;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+  transform: translateY(-0.22em);
+}
+
+html[data-show-seconds="off"] .clock-seconds {
+  display: none;
+}
+
+html[data-show-seconds="on"] .clock-colon:not(.clock-colon--seconds) {
+  opacity: 0.75;
+}
+
+/* ---------- (6) Search history rows with per-entry delete ------------ */
+
+.search-suggestion {
+  position: relative;
+}
+
+.search-suggestion-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-left: 2px;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.42);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.search-suggestion-delete:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.search-suggestion-delete .icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+
+.search-suggestion:not([data-kind="history"]) .search-suggestion-delete {
+  display: none;
+}
+
+/* ---------- (7) Shortcut help panel (?) ------------------------------- */
+
+.shortcut-keys {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.shortcut-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  color: rgba(255, 255, 255, 0.84);
+  font: 600 10.5px/1 var(--font-sans);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.help-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 2px 0;
+}
+
+.help-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.help-item-copy strong {
+  color: rgba(248, 250, 255, 0.9);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.help-item-copy small {
+  color: var(--ink-faint);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.help-heading {
+  margin: 4px 0 0;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+/* ---------- (8) Top bar: lighter ------------------------------------------------- */
+
+.topbar {
+  gap: var(--space-2);
+}
+
+.glass-chip {
+  min-height: 36px;
+  padding: 5px 12px 5px 7px;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 6px 18px rgba(2, 6, 20, 0.14);
+}
+
+.brand-mark {
+  width: 24px;
+  height: 24px;
+}
+
+.scene-switch {
+  height: 36px;
+  padding: 0 14px 0 12px;
+  gap: 7px;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 55%),
+    rgba(8, 12, 28, 0.28);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 18px rgba(2, 6, 20, 0.14);
+}
+
+.icon-button {
+  width: 36px;
+  height: 36px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 55%),
+    rgba(8, 12, 28, 0.28);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 18px rgba(2, 6, 20, 0.14);
+}
+
+.icon-button .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+}
+
+/* ---------- (9) Scene grid for the two new video loops ---------------- */
+
+.scene-grid--anime .scene-tile--video .scene-thumb,
+.scene-grid--chinese .scene-tile--video .scene-thumb {
+  background-size: cover;
+  background-position: center;
+}
+
+.scene-grid--anime .scene-thumb,
+.scene-grid--chinese .scene-thumb {
+  aspect-ratio: 16 / 10;
+}
+
+.scene-tile--subject .scene-name {
+  letter-spacing: 0.02em;
+}
+
+/* Settings sheet grouping: slightly tighter sections, clearer heading. */
+.sheet-section {
+  gap: 12px;
+}
+
+.sheet-section + .sheet-section {
+  margin-top: 2px;
+}
+
+.section-heading h3 {
+  letter-spacing: 0.02em;
+}
+
+/* The two custom-background cards (image + video) share the same look. */
+.custom-card + .custom-card {
+  margin-top: 10px;
+}
+
+.custom-thumb .custom-thumb-video-mark {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 8.5px;
+  font-weight: 600;
+  line-height: 1;
+  background: rgba(4, 9, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+/* Range hint under the veil slider: 0 / 60 labels. */
+.range-hint {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -3px;
+  color: var(--ink-faint);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+/* Responsive: subject scenes fall back to centred layout on narrow screens. */
+@media (max-width: 700px) {
+  html[data-subject="on"] .hero,
+  html[data-subject="on"] .stage > .quote-block {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  html[data-subject="on"] .hero {
+    align-items: center;
+  }
+
+  html[data-subject="on"] .hero-primary,
+  html[data-subject="on"] .hero .shortcuts-wrap,
+  html[data-subject="on"] .clock-block {
+    align-items: center;
+    text-align: center;
+  }
+
+  html[data-subject="on"] .eyebrow,
+  html[data-subject="on"] .clock,
+  html[data-subject="on"] .shortcuts {
+    justify-content: center;
+  }
+
+  html[data-subject="on"] .quote-copy {
+    text-align: center;
+  }
+
+  html[data-subject="on"] .quote-meta {
+    justify-content: center;
+  }
+
+  html[data-subject="on"] .stage > .quote-block {
+    width: min(100%, 440px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4744,3 +5315,114 @@ html[data-scene-type="anime"] .search-shell {
     scroll-behavior: auto !important;
   }
 }
+
+/* ================================================================== */
+/* v0.15.2: 流畅模式 / 视频性能根治                                      */
+/* ================================================================== */
+
+/* 毛玻璃在视频背景、动态壁纸和「流畅模式」下全部退化为半透明底色：
+   backdrop-filter 每帧都要重新采样其背后的整块画面，层数一多（顶栏、
+   搜索框、快捷入口、诗句卡片、便签）就把 GPU 合成打满，视频背景首当其冲。
+   这里只保留半透明底色与描边高光，不再做任何 blur。 */
+html[data-smooth="on"] :is(
+  .glass-chip,
+  .scene-switch,
+  .icon-button,
+  .search-shell,
+  .engine-menu,
+  .search-suggestions,
+  .shortcut-icon,
+  .shortcut-add-icon,
+  .notes-block,
+  .quote-block,
+  .toast
+),
+html[data-video-scene="on"] :is(
+  .glass-chip,
+  .scene-switch,
+  .icon-button,
+  .search-shell,
+  .engine-menu,
+  .search-suggestions,
+  .shortcut-icon,
+  .shortcut-add-icon,
+  .notes-block,
+  .quote-block,
+  .toast
+) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 半透明底色：卡片与胶囊在无模糊时仍有足够对比度。 */
+html[data-smooth="on"] .glass-chip,
+html[data-video-scene="on"] .glass-chip,
+html[data-smooth="on"] .scene-switch,
+html[data-video-scene="on"] .scene-switch,
+html[data-smooth="on"] .icon-button,
+html[data-video-scene="on"] .icon-button {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 55%),
+    var(--scene-chip-tint, rgba(10, 16, 33, 0.46));
+}
+
+html[data-smooth="on"] .search-shell,
+html[data-video-scene="on"] .search-shell {
+  background:
+    radial-gradient(260px circle at var(--glare-x, 26%) var(--glare-y, 0%), rgba(255, 255, 255, 0.16), transparent 64%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 46%),
+    var(--search-base, var(--scene-card-base));
+}
+
+html[data-smooth="on"] .shortcut-icon,
+html[data-video-scene="on"] .shortcut-icon,
+html[data-smooth="on"] .shortcut-add-icon,
+html[data-video-scene="on"] .shortcut-add-icon {
+  background:
+    radial-gradient(110% 95% at 20% 0%, rgba(255, 255, 255, 0.2), transparent 56%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)),
+    var(--scene-card-base);
+}
+
+html[data-smooth="on"] .notes-block,
+html[data-video-scene="on"] .notes-block,
+html[data-smooth="on"] .quote-block,
+html[data-video-scene="on"] .quote-block {
+  background:
+    radial-gradient(300px circle at var(--glare-x, 30%) var(--glare-y, 0%), rgba(255, 255, 255, 0.14), transparent 68%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 52%),
+    var(--scene-card-base);
+}
+
+/* 视频场景（云屿 / 江南 / 雪宫 / 蝶影 / 蝶影夜 / 岁末 / 自定义视频）：
+   Canvas 粒子层与视频从不叠加 —— 视频接管画面时粒子层直接不绘制、不占合成层，
+   即使视频还在缓冲也只显示静态图或视频本身。 */
+html[data-video-scene="on"] .anime-canvas {
+  opacity: 0 !important;
+  visibility: hidden;
+  transition: none;
+}
+
+/* 视频播放时，背景的缓慢镜头漂移/阴影过渡全部停下，避免视频解码外再叠一层
+   整屏 transform 动画；视频本身仍按原样播放。 */
+html[data-video-scene="on"] .scene,
+html[data-video-scene="on"] .scene-atmosphere::before,
+html[data-video-scene="on"] .scene-atmosphere::after {
+  animation: none !important;
+}
+
+/* 流畅模式下视频背景（以及常规画面的重动画）一并收敛：只剩视频本身在动。 */
+html[data-smooth="on"] .scene,
+html[data-smooth="on"] .scene-atmosphere::before,
+html[data-smooth="on"] .scene-atmosphere::after,
+html[data-smooth="on"] .orb {
+  animation: none !important;
+}
+
+/* 视频场景的入场只用 opacity，不做整屏缩放。 */
+html[data-video-scene="on"][data-scene-transition="in"] .scene,
+html[data-smooth="on"][data-scene-transition="in"] .scene {
+  animation: none !important;
+}
+
+/* 「背景遮罩强度」滑块在流畅模式下仍然生效：只是不再有额外 blur。 */

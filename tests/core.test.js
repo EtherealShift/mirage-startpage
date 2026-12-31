@@ -12,13 +12,14 @@ test("defaults use Bing, the winter lake backdrop and four starter shortcuts", (
   assert.equal(settings.engine, "bing");
   assert.equal(settings.engine, core.DEFAULT_SETTINGS.engine);
   assert.equal(settings.scene, "winter");
-  assert.equal(settings.version, 4);
-  assert.equal(core.SETTINGS_VERSION, 4);
+  assert.equal(settings.version, 5);
+  assert.equal(core.SETTINGS_VERSION, 5);
   assert.equal(core.SCENES.winter.name, "雪湖");
   assert.equal(core.SCENES.winter.image, "assets/wallpapers/winter-lake.webp");
   assert.match(core.SCENES.winter.preview, /winter-lake-thumb\.webp/);
-  assert.equal(Object.keys(core.SCENES).length, 20);
-  assert.equal(settings.glassBlur, 26);
+  assert.equal(Object.keys(core.SCENES).length, 23);
+  assert.equal(settings.glassBlur, 20);
+  assert.equal(settings.sceneVeil, core.DEFAULT_SCENE_VEIL);
   assert.equal(settings.showQuote, true);
   assert.equal(settings.searchSuggestions, true);
   assert.equal(settings.shortcuts.length, 4);
@@ -156,7 +157,7 @@ test("normalizeSettings clamps numbers, drops unknown options and bad shortcuts"
 test("v1 aurora defaults migrate to snow lake, later aurora choices stay", () => {
   const migrated = core.normalizeSettings({ version: 1, scene: "aurora" });
   assert.equal(migrated.scene, "winter");
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 5);
   assert.equal(core.normalizeSettings({ version: 1, scene: "dawn" }).scene, "dawn");
   assert.equal(core.normalizeSettings({ version: 2, scene: "aurora" }).scene, "aurora");
   assert.equal(core.normalizeSettings({ scene: "aurora" }).scene, "aurora");
@@ -179,21 +180,40 @@ test("five photo presets, eight anime scenes, three live wallpapers and four gra
     "anime-hills",
     "anime-coast",
     "anime-night",
-    "magnolia-court",
     "anime-sky",
     "jiangnan",
     "palace-snow",
-    "forest-shrine"
+    "forest-shrine",
+    "magnolia-court",
+    "anime-girl",
+    "anime-girl2",
+    "suimo"
   ]);
   const entries = Object.entries(core.SCENES);
-  const photos = entries.filter(([, scene]) => Boolean(scene.image) && !scene.anime);
-  const anime = entries.filter(([, scene]) => Boolean(scene.anime));
+  // 「岁末」 (v0.15.1) runs the Canvas fx pipeline but sits in its own 「中式」 group.
+  const groups = entries.reduce((acc, [key]) => {
+    const group = core.getSceneGroup(key);
+    acc[group] = (acc[group] || 0) + 1;
+    return acc;
+  }, {});
+  assert.deepEqual(groups, { photos: 5, anime: 10, chinese: 1, live: 3, gradients: 4 });
+  const photos = entries.filter(([key]) => core.getSceneGroup(key) === "photos");
+  const anime = entries.filter(([key]) => core.getSceneGroup(key) === "anime");
+  const chinese = entries.filter(([key]) => core.getSceneGroup(key) === "chinese");
   const live = entries.filter(([, scene]) => Boolean(scene.live));
   const gradients = entries.filter(([, scene]) => !scene.image && !scene.live);
   assert.equal(photos.length, 5);
-  assert.equal(anime.length, 8);
+  assert.equal(anime.length, 10);
+  assert.equal(chinese.length, 1);
   assert.equal(live.length, 3);
   assert.equal(gradients.length, 4);
+  // The chinese scene is 「岁末」: still + reserved video + its own fx, and it
+  // keeps the Canvas type so the shared fx + video layers work.
+  const suimo = core.SCENES.suimo;
+  assert.equal(suimo.name, "岁末");
+  assert.equal(suimo.group, "chinese");
+  assert.equal(core.getSceneType("suimo"), "anime");
+  assert.equal(core.getSceneVideo("suimo"), "assets/wallpapers/suimo.mp4");
   assert.equal(core.DEFAULT_SETTINGS.scene, "winter");
   assert.equal(core.normalizeSettings({ scene: "anime-coast" }).scene, "anime-coast");
   assert.deepEqual(live.map(([key]) => key), ["starfall", "aurora-live", "neon-rain"]);
@@ -239,7 +259,9 @@ test("five photo presets, eight anime scenes, three live wallpapers and four gra
         "sky",
         "jiangnan",
         "palace",
-        "shrine"
+        "shrine",
+        "butterfly",
+        "butterfly-night"
       ].includes(scene.anime),
       `bad anime fx key: ${key}`
     );
@@ -253,21 +275,25 @@ test("five photo presets, eight anime scenes, three live wallpapers and four gra
     "anime-hills",
     "anime-coast",
     "anime-night",
-    "magnolia-court",
     "anime-sky",
     "jiangnan",
     "palace-snow",
-    "forest-shrine"
+    "forest-shrine",
+    "magnolia-court",
+    "anime-girl",
+    "anime-girl2"
   ]);
   assert.deepEqual(anime.map(([, scene]) => scene.anime), [
     "hills",
     "coast",
     "night",
-    "magnolia",
     "sky",
     "jiangnan",
     "palace",
-    "shrine"
+    "shrine",
+    "magnolia",
+    "butterfly",
+    "butterfly-night"
   ]);
   for (const [key] of live) {
     assert.equal(core.getSceneGroup(key), "live");
@@ -329,19 +355,20 @@ test("resolveQuery treats clear URLs and hosts as navigation", () => {
 });
 
 test("clock parts cover midnight, noon and 12-hour periods", () => {
-  assert.deepEqual(core.getClockParts(new Date(2026, 0, 1, 0, 5), true), {
+  const pick = ({ main, period }) => ({ main, period });
+  assert.deepEqual(pick(core.getClockParts(new Date(2026, 0, 1, 0, 5), true)), {
     main: "00:05",
     period: ""
   });
-  assert.deepEqual(core.getClockParts(new Date(2026, 0, 1, 0, 5), false), {
+  assert.deepEqual(pick(core.getClockParts(new Date(2026, 0, 1, 0, 5), false)), {
     main: "12:05",
     period: "上午"
   });
-  assert.deepEqual(core.getClockParts(new Date(2026, 0, 1, 12, 30), false), {
+  assert.deepEqual(pick(core.getClockParts(new Date(2026, 0, 1, 12, 30), false)), {
     main: "12:30",
     period: "下午"
   });
-  assert.deepEqual(core.getClockParts(new Date(2026, 0, 1, 15, 7), false), {
+  assert.deepEqual(pick(core.getClockParts(new Date(2026, 0, 1, 15, 7), false)), {
     main: "3:07",
     period: "下午"
   });
@@ -635,6 +662,9 @@ test("anime ambient fx module exposes the eight scene effects and a frame-rate c
     "jiangnan",
     "palace",
     "shrine",
+    "butterfly",
+    "butterfly-night",
+    "suimo",
     "title"
   ]);
   for (const key of ["hills", "coast", "night", "magnolia", "sky", "jiangnan", "palace", "shrine"]) {
@@ -830,9 +860,9 @@ test("magnolia-court scene is registered in the anime group, cycle and rotation"
   // the v0.12 ordering test below).
   const keys = Object.keys(core.SCENES);
   const magnoliaIndex = keys.indexOf("magnolia-court");
-  assert.equal(magnoliaIndex, keys.indexOf("anime-night") + 1);
+  assert.equal(magnoliaIndex, keys.indexOf("forest-shrine") + 1);
   const animeKeys = keys.filter((key) => core.getSceneGroup(key) === "anime");
-  assert.equal(animeKeys.indexOf("magnolia-court"), animeKeys.indexOf("anime-night") + 1);
+  assert.equal(animeKeys.indexOf("magnolia-court"), animeKeys.indexOf("forest-shrine") + 1);
   assert.equal(core.getSceneGroup(keys[magnoliaIndex - 1]), "anime");
 
   // The wallpaper and its thumbnail ship with the extension (no remote URL).
@@ -850,7 +880,7 @@ test("magnolia-court scene is registered in the anime group, cycle and rotation"
   // Old saved settings keep working: previous choices are not rewritten.
   const oldSettings = core.normalizeSettings({ version: 4, scene: "anime-night" });
   assert.equal(oldSettings.scene, "anime-night");
-  assert.equal(oldSettings.version, 4);
+  assert.equal(oldSettings.version, 5);
   const imported = core.parseImportPayload(
     JSON.stringify({ app: "mirage-startpage", kind: "settings", settings: { scene: "magnolia-court" } })
   );
@@ -928,8 +958,10 @@ test("magnolia-court css tunes bright-wall legibility and only animates transfor
   // The top eave and the bottom white wall both need a stronger veil than
   // the teal sky where the clock and search sit.
   const v = [1, 2, 3, 4, 5, 6].map((n) => Number(vars["veil-" + n]));
-  assert.ok(v[0] >= 0.45, "top eave needs a dark veil");
-  assert.ok(v[5] >= 0.5, "white wall needs a stronger veil");
+  // v0.15 keeps the artwork crisp: stops are edge-only and lighter than the
+  // old full-coverage veil, but the extremes still outweigh the sky.
+  assert.ok(v[0] > 0 && v[0] < 0.45, "top eave keeps a light edge veil");
+  assert.ok(v[5] > 0 && v[5] < 0.5, "white wall keeps a light edge veil");
   assert.ok(v[2] <= v[0] && v[2] <= v[5], "sky veil should stay lighter than the extremes");
   const card = /rgba\((\d+),\s*(\d+),\s*(\d+),\s*([0-9.]+)\)/.exec(vars["scene-card-base"]);
   assert.ok(card, "scene-card-base should be an rgba glass tint");
@@ -939,12 +971,14 @@ test("magnolia-court css tunes bright-wall legibility and only animates transfor
   assert.ok(Number(card[4]) >= 0.42, "frosted cards need a darker base on a bright scene");
 
   // The scene-specific shade adds extra weight near the eave and the wall.
+  // v0.15: every anime scene (including 玉兰庭) shares the edge-only veil
+  // gradient, and the full-screen shade uses the user's veil strength.
   const shadeStart = css.indexOf('html[data-scene="magnolia-court"][data-scene-type="anime"] .scene-shade {');
   assert.ok(shadeStart >= 0, "missing magnolia scene-shade rule");
   const shadeBlock = css.slice(shadeStart, css.indexOf("}", shadeStart));
-  assert.match(shadeBlock, /var\(--veil-1, 0\.52\)/);
-  assert.match(shadeBlock, /var\(--veil-6, 0\.68\)/);
-  assert.match(shadeBlock, /top|180deg/);
+  assert.match(shadeBlock, /var\(--scene-veil-grad\)/);
+  assert.ok(vars["scene-veil-grad"].includes("linear-gradient(180deg"), "edge gradient expected");
+  assert.ok(!/radial-gradient/.test(vars["scene-veil-grad"]), "no centre vignette");
 
   // The settings thumbnail preview borrows the same effect key, so the
   // 玉兰庭 tile in the settings grid gets its live mini canvas.
@@ -979,14 +1013,18 @@ test("magnolia-court css tunes bright-wall legibility and only animates transfor
 test("v0.12 registers four anime scenes in order, cycle, rotation and the anime group", () => {
   const keys = Object.keys(core.SCENES);
   const expected = ["anime-sky", "jiangnan", "palace-snow", "forest-shrine"];
-  assert.deepEqual(keys.slice(-4), expected);
-  // They sit right after 玉兰庭 and wrap back to 雪湖, so the "换一张风景"
-  // cycle and the automatic rotation reach them in grid order.
-  assert.equal(keys.indexOf("anime-sky"), keys.indexOf("magnolia-court") + 1);
-  assert.equal(keys[(keys.indexOf("forest-shrine") + 1) % keys.length], keys[0]);
+  // v0.15 appends 蝶影 / 蝶影夜 after 玉兰庭, so the four v0.12 scenes sit at
+  // slice(15, 19) and the cycle wraps from the last scene back to 雪湖.
+  assert.deepEqual(keys.slice(15, 19), expected);
+  assert.deepEqual(keys.slice(-3), ["anime-girl", "anime-girl2", "suimo"]);
+  // They sit right after 星湖 and before 玉兰庭, so the "换一张风景" cycle and
+  // the automatic rotation reach them in grid order.
+  assert.equal(keys.indexOf("anime-sky"), keys.indexOf("anime-night") + 1);
+  assert.equal(keys.indexOf("magnolia-court"), keys.indexOf("forest-shrine") + 1);
+  assert.equal(keys[(keys.length - 1 + 1) % keys.length], keys[0]);
   const animeKeys = keys.filter((key) => core.getSceneGroup(key) === "anime");
-  assert.equal(animeKeys.length, 8);
-  assert.deepEqual(animeKeys.slice(-4), expected);
+  assert.equal(animeKeys.length, 10);
+  assert.deepEqual(animeKeys.slice(3, 7), expected);
 
   const meta = {
     "anime-sky": { name: "云屿", image: "assets/wallpapers/anime-sky.webp", anime: "sky" },
@@ -1137,9 +1175,10 @@ test("v0.12 scenes tune CSS legibility per artwork and keep the anime grid consi
     assert.ok(Number(vars["photo-duration"].replace("s", "")) >= 50, `${key}: slow camera drift expected`);
     assert.ok(Number(vars["scene-drift-scale"]) > 1.04, `${key}: lens drift needs overscan`);
     const veils = [1, 2, 3, 4, 5, 6].map((n) => Number(vars["veil-" + n]));
-    assert.ok(veils.every((v) => v >= 0.2 && v <= 0.8), `${key}: veil stops out of range`);
+    assert.ok(veils.every((v) => v >= 0.03 && v <= 0.45), `${key}: veil stops out of range`);
+    assert.ok(vars["scene-veil-grad"], `${key}: shared edge veil gradient expected`);
     if (spec.brightEnd) {
-      assert.ok(veils[5] >= 0.5, `${key}: bright lower artwork needs a stronger bottom veil`);
+      assert.ok(veils[5] >= 0.26, `${key}: bright lower artwork keeps the strongest edge veil`);
       assert.ok(veils[5] > veils[2], `${key}: bottom should be darker than the sky`);
     } else {
       assert.ok(veils[5] > veils[2], "night sky should stay lighter than the wall/snow at the bottom");
@@ -1149,13 +1188,12 @@ test("v0.12 scenes tune CSS legibility per artwork and keep the anime grid consi
     assert.ok(relativeLuminance([+card[1], +card[2], +card[3]]) < 0.05);
     assert.ok(Number(card[4]) >= 0.48, `${key}: frosted cards need a deeper base on bright scenes`);
     // Each scene ships its own tuned .scene-shade rule.
+    // v0.15: every anime scene shares one edge-only veil gradient rule.
     const shadeStart = css.indexOf('html[data-scene="' + key + '"][data-scene-type="anime"] .scene-shade {');
     assert.ok(shadeStart >= 0, `${key}: missing scene-shade rule`);
     const shadeBlock = css.slice(shadeStart, css.indexOf("}", shadeStart));
-    assert.match(shadeBlock, /var\(--veil-1/);
-    assert.match(shadeBlock, /var\(--veil-6/);
-    assert.match(shadeBlock, /180deg/);
-    assert.ok(css.includes('html[data-scene="' + key + '"][data-scene-type="anime"] body.has-custom .scene-shade'), `${key}: missing custom-background reset`);
+    assert.match(shadeBlock, /var\(--scene-veil-grad\)/);
+    assert.ok(css.includes("body.has-custom .scene-shade"), `${key}: missing custom-background reset`);
   }
   // The anime grid still fits four columns per row; eight tiles wrap in two
   // rows automatically (grid-auto-flow is row by default).
@@ -1195,8 +1233,8 @@ test("v0.12 video wallpaper markup, version and manifest match the release", () 
   const html = fs.readFileSync(path.join(root, "newtab.html"), "utf8");
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
   const js = fs.readFileSync(path.join(root, "newtab.js"), "utf8");
-  assert.equal(manifest.version, "0.14.1");
-  assert.ok(html.includes("v0.14.1"), "newtab.html should show v0.14.1");
+  assert.equal(manifest.version, "0.15.2");
+  assert.ok(html.includes("v0.15.2"), "newtab.html should show v0.15.2");
   // Permission stays storage-only and nothing loads remotely.
   assert.deepEqual(manifest.permissions, ["storage"]);
   assert.equal(manifest.host_permissions, undefined);
@@ -1224,4 +1262,554 @@ test("v0.12 video wallpaper markup, version and manifest match the release", () 
     assert.equal(core.getSceneVideo(key), "");
     assert.equal(core.hasSceneVideo(key), false);
   }
+});
+
+/* ------------------------------------------------------------------ */
+/* v0.15: 背景清晰化 / 蝶影视频 / 自定义视频 / 收藏 / 时钟秒 / 历史      */
+/* ------------------------------------------------------------------ */
+
+test("v0.15 registers the two 蝶影 video scenes with still fallbacks and bundled mp4s", () => {
+  const root = path.join(__dirname, "..");
+  const keys = Object.keys(core.SCENES);
+  assert.deepEqual(keys.slice(-3, -1), ["anime-girl", "anime-girl2"]);
+  const meta = {
+    "anime-girl": { name: "蝶影", image: "assets/wallpapers/anime-girl.webp", video: "assets/wallpapers/anime-girl.mp4", anime: "butterfly" },
+    "anime-girl2": { name: "蝶影夜", image: "assets/wallpapers/anime-girl2.webp", video: "assets/wallpapers/anime-girl2.mp4", anime: "butterfly-night" }
+  };
+  for (const [key, spec] of Object.entries(meta)) {
+    const scene = core.SCENES[key];
+    assert.equal(scene.name, spec.name);
+    assert.equal(scene.image, spec.image);
+    assert.equal(scene.video, spec.video);
+    assert.equal(scene.anime, spec.anime);
+    assert.equal(scene.group, "anime");
+    assert.equal(scene.subject, true, `${key} is a character close-up`);
+    assert.equal(core.getSceneType(key), "anime");
+    assert.equal(core.getSceneGroup(key), "anime");
+    assert.equal(core.isSubjectScene(key), true);
+    assert.equal(core.normalizeSettings({ scene: key }).scene, key);
+    // The still image + thumbnail ship with the extension.
+    for (const file of [spec.image, spec.image.replace(/\.webp$/, "-thumb.webp")]) {
+      const full = path.join(root, file);
+      assert.ok(fs.existsSync(full), `missing ${file}`);
+      assert.ok(fs.statSync(full).size > 8 * 1024, `too small: ${file}`);
+      const head = fs.readFileSync(full).subarray(0, 12).toString("ascii");
+      assert.equal(head.slice(0, 4), "RIFF");
+      assert.equal(head.slice(8, 12), "WEBP");
+    }
+    // The real video loop is bundled and is an ISO-BMFF mp4 (ftyp box).
+    const mp4 = fs.readFileSync(path.join(root, spec.video));
+    assert.equal(mp4.subarray(4, 8).toString("ascii"), "ftyp", `${key} must be an mp4`);
+    assert.ok(mp4.length > 200 * 1024, `${key} mp4 should be a real loop`);
+    assert.equal(core.getSceneVideo(key), spec.video);
+    assert.equal(core.hasSceneVideo(key), true);
+  }
+  // Only the two close-ups are subject scenes.
+  for (const key of ["winter", "anime-hills", "jiangnan", "anime-girl", "anime-girl2"]) {
+    if (key === "anime-girl" || key === "anime-girl2") continue;
+    assert.equal(core.isSubjectScene(key), false, key);
+  }
+  // Exported settings round-trip keeps the new scene ids; old settings stay valid.
+  const parsed = core.parseImportPayload(core.createExportPayload({ scene: "anime-girl2" }));
+  assert.equal(parsed.settings.scene, "anime-girl2");
+  assert.equal(core.normalizeSettings({ version: 4, scene: "anime-girl" }).scene, "anime-girl");
+});
+
+test("v0.15 keeps the background crisp: light edge veil defaults, user veil slider and no full-screen blur", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "newtab.css"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "..", "newtab.html"), "utf8");
+  const js = fs.readFileSync(path.join(__dirname, "..", "newtab.js"), "utf8");
+
+  // Defaults: a light veil, lighter glass blur and dim than v0.14.
+  const defaults = core.DEFAULT_SETTINGS;
+  assert.equal(defaults.sceneVeil, core.DEFAULT_SCENE_VEIL);
+  assert.ok(defaults.sceneVeil >= 10 && defaults.sceneVeil <= 30, "默认遮罩为低强度");
+  assert.ok(defaults.glassBlur < 26, "玻璃模糊更克制");
+  assert.ok(defaults.sceneDim < 22, "背景压暗更克制");
+  assert.equal(defaults.showSeconds, false);
+
+  // Slider: 0–60% and the same range in core LIMITS.
+  assert.match(html, /id="scene-veil"[^>]*type="range"[^>]*min="0"[^>]*max="60"/);
+  assert.match(html, /<label[^>]*for="scene-veil"[\s\S]*?背景遮罩强度/);
+  assert.equal(core.LIMITS.minVeil, 0);
+  assert.equal(core.LIMITS.maxVeil, 60);
+  assert.equal(core.normalizeSettings({ sceneVeil: -5 }).sceneVeil, 0);
+  assert.equal(core.normalizeSettings({ sceneVeil: 200 }).sceneVeil, 60);
+  assert.equal(core.normalizeSettings({ sceneVeil: "x" }).sceneVeil, core.DEFAULT_SCENE_VEIL);
+  assert.equal(core.normalizeSettings({ sceneVeil: 35 }).sceneVeil, 35);
+
+  // 0% completely hides the shade; the veil variable drives .scene-shade opacity.
+  const shadeRule = css.slice(css.indexOf(".scene-shade {"), css.indexOf("}", css.indexOf(".scene-shade {")));
+  assert.match(shadeRule, /var\(--scene-veil-grad\)/);
+  assert.match(shadeRule, /opacity:\s*var\(--scene-veil-alpha\)/);
+  assert.ok(css.includes('html[data-scene-veil="0"] .scene-shade'));
+  // The old full-screen vignette / multi-layer darkening is gone from every
+  // scene type: photo, anime and live all share the edge-only gradient.
+  for (const type of ["photo", "anime", "live"]) {
+    const start = css.indexOf('html[data-scene-type="' + type + '"] .scene-shade {');
+    assert.ok(start >= 0, type + " shade rule");
+    const block = css.slice(start, css.indexOf("}", start));
+    assert.match(block, /var\(--scene-veil-grad\)/);
+    assert.ok(!/radial-gradient/.test(block), type + " should not have a centre vignette");
+  }
+  // Every built-in scene defines its own edge gradient and lighter veil stops.
+  for (const [key] of Object.entries(core.SCENES)) {
+    const vars = readSceneVars(css, key);
+    assert.ok(vars["scene-veil-grad"], `${key}: missing edge veil gradient`);
+    assert.match(vars["scene-veil-grad"], /180deg/);
+    if (vars["veil-1"] !== undefined) {
+      const veils = [1, 2, 3, 4, 5, 6].map((n) => Number(vars["veil-" + n]));
+      assert.ok(veils.every((v) => v >= 0.02 && v <= 0.45), `${key}: veil stops should be light`);
+    }
+  }
+  // The hero reading veil is reduced (no longer a heavy radial ellipse).
+  const heroBefore = css.slice(css.indexOf(".hero::before {"), css.indexOf("}", css.indexOf(".hero::before {")));
+  assert.ok(!/radial-gradient/.test(heroBefore), "hero veil should not be a radial dark ellipse");
+  // v0.15.2: the hero wash is fully removed — no extra full-screen rectangle
+  // over the artwork, so the background stays crisp.
+  assert.match(heroBefore, /background:\s*none/);
+  assert.match(heroBefore, /opacity:\s*0\b/);
+  // No scene-level blur: the wallpaper and video are never filtered.
+  assert.ok(!/\.scene\s*\{[^}]*filter:\s*blur/.test(css), "wallpaper itself must stay sharp");
+  assert.ok(!/\.scene-video\s*\{[^}]*filter:\s*blur/.test(css), "video itself must stay sharp");
+  // Glass cards keep a restrained backdrop-filter.
+  const searchRule = css.slice(css.indexOf(".search-shell {"), css.indexOf("}", css.indexOf(".search-shell {")));
+  assert.match(searchRule, /backdrop-filter:\s*blur\(/);
+  assert.ok(!/backdrop-filter:\s*blur\((?:var\(--glass-blur\)|calc\(var\(--glass-blur\) \* 1\.)/.test(searchRule), "card blur runs below full glassBlur");
+  // The page wires the slider and the veil variable.
+  assert.ok(js.includes("--scene-veil-alpha"));
+  assert.ok(js.includes("sceneVeil"));
+  assert.ok(html.includes('data-scene-veil') === false, "veil attribute is set by JS, not static");
+});
+
+test("v0.15 migrates old settings losslessly to version 5", () => {
+  // v4 settings written by v0.14 with its old untouched defaults move to the
+  // lighter v0.15 defaults.
+  const v4Legacy = core.normalizeSettings({
+    version: 4,
+    engine: "google",
+    scene: "anime-sky",
+    backgroundMode: "scene",
+    showClock: true,
+    use24Hour: false,
+    showShortcuts: true,
+    showQuote: true,
+    showLunar: true,
+    showNotes: true,
+    glassBlur: 26,
+    sceneDim: 22,
+    motion: false,
+    searchSuggestions: false,
+    searchPrefixes: true,
+    shortcutKeys: true,
+    rotateWallpaper: true,
+    rotateInterval: 60,
+    shortcuts: [{ id: "x", title: "Example", url: "https://example.com/" }]
+  });
+  assert.equal(v4Legacy.version, 5);
+  assert.equal(v4Legacy.glassBlur, 20, "old default glassBlur lifted");
+  assert.equal(v4Legacy.sceneDim, 12, "old default sceneDim lifted");
+  assert.equal(v4Legacy.sceneVeil, core.DEFAULT_SCENE_VEIL, "new veil default");
+  // Every user choice from v0.14 survives.
+  assert.equal(v4Legacy.engine, "google");
+  assert.equal(v4Legacy.scene, "anime-sky");
+  assert.equal(v4Legacy.use24Hour, false);
+  assert.equal(v4Legacy.showNotes, true);
+  assert.equal(v4Legacy.motion, false);
+  assert.equal(v4Legacy.searchSuggestions, false);
+  assert.equal(v4Legacy.rotateWallpaper, true);
+  assert.equal(v4Legacy.rotateInterval, 60);
+  assert.equal(v4Legacy.showSeconds, false, "seconds default off");
+  assert.equal(v4Legacy.rotateFavoritesOnly, false);
+  assert.deepEqual(v4Legacy.scenes, []);
+  assert.equal(v4Legacy.shortcuts.length, 1);
+  assert.equal(v4Legacy.shortcuts[0].url, "https://example.com/");
+
+  // Untouched v0–v3 defaults keep working.
+  const v1 = core.normalizeSettings({ version: 1, scene: "aurora" });
+  assert.equal(v1.scene, "winter");
+  assert.equal(v1.version, 5);
+  // A user who raised the numbers explicitly (v5) keeps them.
+  const custom = core.normalizeSettings({ version: 5, glassBlur: 26, sceneDim: 22 });
+  assert.equal(custom.glassBlur, 26);
+  assert.equal(custom.sceneDim, 22);
+  // v4 with a non-default value other than the old defaults is preserved.
+  const tuned = core.normalizeSettings({ version: 4, glassBlur: 30, sceneDim: 40 });
+  assert.equal(tuned.glassBlur, 30);
+  assert.equal(tuned.sceneDim, 40);
+  // New fields normalize: favorites dedupe, unknown ids dropped, order is built-in order.
+  const favs = core.normalizeSettings({ scenes: ["winter", "anime-girl", "winter", "nope", "anime-girl2", 42], rotateFavoritesOnly: true });
+  assert.deepEqual(favs.scenes, ["winter", "anime-girl", "anime-girl2"]);
+  assert.equal(favs.rotateFavoritesOnly, true);
+  // Round trip through export / import keeps the new fields.
+  const payload = core.createExportPayload({ sceneVeil: 40, showSeconds: true, scenes: ["winter"], rotateFavoritesOnly: true });
+  const back = core.parseImportPayload(JSON.stringify(payload));
+  assert.equal(back.ok, true);
+  assert.equal(back.settings.sceneVeil, 40);
+  assert.equal(back.settings.showSeconds, true);
+  assert.deepEqual(back.settings.scenes, ["winter"]);
+  assert.equal(back.settings.rotateFavoritesOnly, true);
+});
+
+test("v0.15 favourite scenes drive the cycle and the favourites-only rotation", () => {
+  const settings = { scenes: ["anime-girl", "winter", "mist"] };
+  // getSceneCycle keeps built-in order for the favourites, and falls back to
+  // every scene when favouritesOnly is off or the list is empty.
+  assert.deepEqual(core.getSceneCycle(settings, {}), Object.keys(core.SCENES));
+  assert.deepEqual(core.getSceneCycle(settings, { favoritesOnly: true }), ["winter", "mist", "anime-girl"]);
+  assert.deepEqual(core.getSceneCycle({ scenes: [] }, { favoritesOnly: true }), Object.keys(core.SCENES));
+  // Next scene: continues after the current one, wraps, and starts from the
+  // first scene when a custom background is active.
+  assert.equal(core.getNextScene("winter", settings, { favoritesOnly: true }), "mist");
+  assert.equal(core.getNextScene("mist", settings, { favoritesOnly: true }), "anime-girl");
+  assert.equal(core.getNextScene("anime-girl", settings, { favoritesOnly: true }), "winter");
+  assert.equal(core.getNextScene("forest", settings, { favoritesOnly: true }), "winter");
+  assert.equal(core.getNextScene("winter", { scenes: ["mist"], backgroundMode: "custom" }, { favoritesOnly: true }), "mist");
+  assert.equal(core.getNextScene("anime-sky", {}, { favoritesOnly: false }), "jiangnan");
+  // toggleFavoriteScene adds/removes and keeps built-in order.
+  let list = [];
+  list = core.toggleFavoriteScene(list, "anime-girl2");
+  list = core.toggleFavoriteScene(list, "winter");
+  list = core.toggleFavoriteScene(list, "winter"); // off
+  assert.deepEqual(list, ["anime-girl2"]);
+  list = core.toggleFavoriteScene(list, "anime-girl");
+  assert.deepEqual(list, ["anime-girl", "anime-girl2"]);
+  assert.deepEqual(core.toggleFavoriteScene(list, "not-a-scene"), ["anime-girl", "anime-girl2"]);
+  // Cap at maxFavorites.
+  let many = [];
+  const pool = Object.keys(core.SCENES);
+  // v0.15.1: there are now more scenes than maxFavorites, so the cap loop takes
+  // the first maxFavorites scenes and the extra one must be rejected.
+  const cap = Math.min(core.LIMITS.maxFavorites, pool.length - 1);
+  assert.ok(pool.length > core.LIMITS.maxFavorites, "more scenes than the favourite cap");
+  for (let i = 0; i < cap; i += 1) many = core.toggleFavoriteScene(many, pool[i]);
+  assert.equal(many.length, core.LIMITS.maxFavorites);
+  assert.equal(core.toggleFavoriteScene(many, pool[pool.length - 1]).length, core.LIMITS.maxFavorites);
+});
+
+test("v0.15 clock seconds, custom video validation and history deletion helpers", () => {
+  // Clock seconds: rawSeconds always present, formatted only when asked.
+  const date = new Date(2026, 0, 1, 15, 7, 9);
+  const plain = core.getClockParts(date, true, false);
+  assert.equal(plain.main, "15:07");
+  assert.equal(plain.seconds, "");
+  assert.equal(plain.rawSeconds, "09");
+  const withSeconds = core.getClockParts(date, true, true);
+  assert.equal(withSeconds.main, "15:07");
+  assert.equal(withSeconds.seconds, "09");
+  assert.equal(withSeconds.rawSeconds, "09");
+  const afternoon = core.getClockParts(date, false, true);
+  assert.equal(afternoon.main, "3:07");
+  assert.equal(afternoon.period, "下午");
+  assert.equal(afternoon.seconds, "09");
+  // Midnight 12-hour with seconds.
+  const midnight = core.getClockParts(new Date(2026, 0, 1, 0, 0, 5), false, true);
+  assert.equal(midnight.main, "12:00");
+  assert.equal(midnight.period, "上午");
+  assert.equal(midnight.seconds, "05");
+
+  // Custom video file validation: MP4/WebM only, size cap, empty files.
+  assert.equal(core.LIMITS.maxVideoBytes, 48 * 1024 * 1024);
+  assert.deepEqual(core.VIDEO_TYPES, ["video/mp4", "video/webm"]);
+  assert.equal(core.validateVideoFile(null).ok, false);
+  assert.equal(core.validateVideoFile({ name: "a.gif", type: "image/gif", size: 1000 }).ok, false);
+  assert.equal(core.validateVideoFile({ name: "a.mp4", type: "", size: 1000 }).ok, true);
+  assert.equal(core.validateVideoFile({ name: "a.mp4", type: "video/mp4", size: 1000 }).type, "video/mp4");
+  assert.equal(core.validateVideoFile({ name: "a.webm", type: "video/webm", size: 1000 }).type, "video/webm");
+  const tooBig = core.validateVideoFile({ name: "a.mp4", type: "video/mp4", size: core.LIMITS.maxVideoBytes + 1 });
+  assert.equal(tooBig.ok, false);
+  assert.match(tooBig.error, /48 MB/);
+  assert.equal(core.validateVideoFile({ name: "a.mp4", type: "video/mp4", size: 0 }).ok, false);
+
+  // History deletion: single entry (case-insensitive, normalised) and clear.
+  const history = ["Python 教程", "天气", "日本 旅游", "天气"];
+  const withoutWeather = suggest.removeQuery(history, "  天气 ");
+  assert.deepEqual(withoutWeather, ["Python 教程", "日本 旅游"]);
+  assert.deepEqual(suggest.removeQuery(history, "python  教程"), ["天气", "日本 旅游", "天气"]);
+  // An unknown entry removes nothing: every copy (including both "天气") stays.
+  assert.deepEqual(suggest.removeQuery(history, "不存在"), ["Python 教程", "天气", "日本 旅游", "天气"]);
+  assert.deepEqual(history, ["Python 教程", "天气", "日本 旅游", "天气"], "input is not mutated");
+  assert.deepEqual(suggest.clearHistory(history), []);
+  assert.equal(history.length, 4, "clearHistory does not mutate");
+
+  // Shortcut help content is available for the help panel.
+  assert.ok(Array.isArray(core.SHORTCUT_HELP.focus) && core.SHORTCUT_HELP.focus.length >= 3);
+  assert.ok(core.SHORTCUT_HELP.focus.some((item) => item.keys.includes("/")));
+  assert.ok(core.SHORTCUT_HELP.focus.some((item) => item.keys.includes("?")));
+  assert.ok(core.SHORTCUT_HELP.search.some((item) => item.keys.includes("Enter")));
+});
+
+test("v0.15 markup and CSS cover subject scenes, custom video, history list, help and favourites", () => {
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "newtab.html"), "utf8");
+  const css = fs.readFileSync(path.join(root, "newtab.css"), "utf8");
+  const js = fs.readFileSync(path.join(root, "newtab.js"), "utf8");
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
+
+  // Manifest stays storage-only, version bumped.
+  assert.equal(manifest.version, "0.15.2");
+  assert.deepEqual(manifest.permissions, ["storage"]);
+  assert.equal(manifest.host_permissions, undefined);
+
+  // Character close-up layout hooks.
+  assert.ok(css.includes('html[data-subject="on"] .hero'));
+  assert.ok(css.includes('html[data-subject="on"] .stage > .quote-block'));
+  // v0.15.2: the composition stays centred on every scene; the subject flag
+  // no longer shifts the hero block sideways (only the old comment mentions
+  // the removed rule).
+  assert.ok(
+    !/^\s*margin-left:\s*clamp\(8px, 5vw, 96px\)/m.test(css),
+    "hero must stay centred"
+  );
+  assert.ok(!/html\[data-subject="on"\] \.stage[^}]*margin-left:\s*clamp/m.test(css));
+  assert.ok(js.includes('root.dataset.subject = core.isSubjectScene(settings.scene) ? "on" : "off"'));
+  // The quote card stays compact and low on subject scenes (never full width).
+  const subjectQuote = css.slice(css.indexOf('html[data-subject="on"] .stage > .quote-block {'), css.indexOf("}", css.indexOf('html[data-subject="on"] .stage > .quote-block {')));
+  assert.match(subjectQuote, /width:\s*min\(100%,\s*400px\)/);
+  assert.match(subjectQuote, /margin-right:\s*auto/);
+
+  // Custom video card + upload input + the shared video element gets the class.
+  assert.ok(html.includes('id="custom-video-upload"'));
+  assert.ok(html.includes('id="custom-video-input"'));
+  assert.match(html, /id="custom-video-input"[^>]*accept="video\/mp4,video\/webm/);
+  assert.ok(js.includes("has-custom-video"));
+  assert.ok(js.includes("VIDEO_WALLPAPER_ID"));
+  assert.ok(css.includes("body.has-custom-video .scene-video.is-custom.is-active"));
+
+  // Veil slider + seconds switch + favourites toggle markup.
+  assert.ok(html.includes('id="scene-veil"'));
+  assert.ok(html.includes('id="toggle-seconds"'));
+  assert.ok(html.includes('id="toggle-favorites-only"'));
+  assert.ok(html.includes('id="toggle-rotate-favorites"'));
+  assert.ok(html.includes('id="clock-seconds"'));
+
+  // Help dialog and its triggers (topbar button + settings button + ? key).
+  assert.ok(html.includes('id="help-dialog"'));
+  assert.ok(html.includes('id="open-help"'));
+  assert.ok(html.includes('id="open-help-from-settings"'));
+  assert.ok(js.includes('event.key === "?"'));
+  assert.ok(js.includes("core.SHORTCUT_HELP"));
+
+  // History list with per-entry delete + clear.
+  assert.ok(html.includes('id="history-list"'));
+  assert.ok(js.includes("suggest.removeQuery"));
+  assert.ok(js.includes("history-item-delete"));
+  assert.ok(js.includes("search-suggestion-delete"));
+
+  // Favourites star on tiles and in the cycle / rotation.
+  assert.ok(js.includes("createFavoriteButton"));
+  assert.ok(js.includes("core.getNextScene"));
+  assert.ok(css.includes(".scene-fav[aria-pressed=\"true\"]"));
+
+  // The bundled 蝶影 videos are referenced by the page through core.SCENES.
+  assert.equal(core.getSceneVideo("anime-girl"), "assets/wallpapers/anime-girl.mp4");
+  assert.equal(core.getSceneVideo("anime-girl2"), "assets/wallpapers/anime-girl2.mp4");
+  assert.ok(js.includes("core.getSceneVideo(sceneKey)"));
+  // Preview video thumbnails are reused for the new video scenes too.
+  assert.ok(js.includes("createVideoThumbPreview(key, scene, thumb)"));
+
+  // v0.15.2: 「流畅模式」 defaults on and is wired end to end.
+  assert.equal(core.DEFAULT_SETTINGS.smoothMode, true);
+  assert.equal(core.normalizeSettings({}).smoothMode, true);
+  assert.equal(core.normalizeSettings({ smoothMode: false }).smoothMode, false);
+  assert.match(html, /id="toggle-smooth"[^>]*checked/);
+  assert.ok(js.includes("function applySmoothMode"));
+  assert.ok(js.includes('root.dataset.smooth = settings.smoothMode'));
+  assert.ok(js.includes("function isVideoSceneActive"));
+  assert.ok(js.includes("root.dataset.videoScene"));
+  assert.ok(js.includes("els.toggleSmooth.addEventListener"));
+  // The flag is applied at first paint and on every state apply (not only on
+  // the settings toggle), so smooth mode is on from the very first frame.
+  assert.ok(js.includes("applySmoothMode();\n    root.style.setProperty"), "applyState sets smooth mode");
+  assert.ok(js.includes("root.dataset.subject = core.isSubjectScene(settings.scene) ? \"on\" : \"off\";\n    applySmoothMode();"), "first paint sets smooth mode");
+  // Smooth mode and video scenes drop the glass blur; no blur is ever applied
+  // to the wallpaper / video itself.
+  assert.match(css, /html\[data-smooth="on"\][^{]*\{[^}]*backdrop-filter:\s*none/s);
+  assert.match(css, /html\[data-video-scene="on"\][^{]*\{[^}]*backdrop-filter:\s*none/s);
+  assert.ok(!/\.scene\s*\{[^}]*filter:\s*blur/.test(css));
+  assert.ok(!/\.scene-video\s*\{[^}]*filter:\s*blur/.test(css));
+  // Video scenes turn the Canvas particle layer off entirely.
+  assert.ok(css.includes('html[data-video-scene="on"] .anime-canvas'));
+  // v0.15.2: no full-screen rectangle mask over the artwork.
+  const shadeRuleV2 = css.slice(css.indexOf(".scene-shade {"), css.indexOf("}", css.indexOf(".scene-shade {")));
+  assert.match(shadeRuleV2, /background:\s*var\(--scene-veil-grad\)/);
+  assert.ok(
+    !/rgba\(3, 6, 17[^\n]*\)\s*;/.test(shadeRuleV2.replace(/\/\*[\s\S]*?\*\//g, "")),
+    "scene-shade must not carry a full-screen dim block"
+  );
+  const heroRule = css.slice(css.indexOf(".hero::before {"), css.indexOf("}", css.indexOf(".hero::before {")));
+  assert.match(heroRule, /background:\s*none/);
+  assert.match(heroRule, /opacity:\s*0\b/);
+  // v0.15.2: the subtitle stays centred on every scene (no left shift).
+  // (margin-left: auto keeps the block centred; any other value would shift it.)
+  const subjectHero = css.slice(
+    css.indexOf('html[data-subject="on"] .hero {'),
+    css.indexOf("}", css.indexOf('html[data-subject="on"] .hero {'))
+  );
+  const heroLeft = /margin-left:\s*([^;]+);/.exec(subjectHero);
+  assert.ok(!heroLeft || heroLeft[1].trim() === "auto", "hero must stay centred");
+  const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/margin-left:\s*clamp\(8px, 5vw, 96px\)/.test(cssNoComments));
+
+  // Butterfly fallback fx draw in the VM harness (canvas 640x360).
+  for (const key of ["butterfly", "butterfly-night"]) {
+    const { api, state } = loadAnimeFxHarness();
+    const fx = api.createAnimeFx({
+      width: 0,
+      height: 0,
+      dataset: {},
+      style: {},
+      getContext: () => makeFakeCanvasContext(state.log),
+      getBoundingClientRect: () => ({ width: 640, height: 360 })
+    });
+    state.hidden = false;
+    fx.setScene(key);
+    assert.equal(fx.getScene(), key);
+    assert.equal(fx.getState().state, "playing");
+    assert.ok(state.frames.length > 0, `${key}: loop should be scheduled`);
+    let clock = 1000;
+    const step = (ms) => {
+      clock += ms;
+      const fn = state.frames.shift();
+      assert.ok(fn, `${key}: no frame scheduled`);
+      fn(clock);
+    };
+    step(0);
+    step(40);
+    const drawn = state.log.filter((entry) => entry.op === "drawImage");
+    assert.ok(drawn.length >= 10, `${key}: expected a sprinkle of motes, got ${drawn.length}`);
+    assert.ok(drawn.every((entry) => entry.args[3] > 0 && entry.args[4] > 0), `${key}: sprite sizes positive`);
+    state.motionReduce = true;
+    fx.setMotion(true);
+    assert.equal(fx.getState().state, "static");
+    fx.destroy();
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* v0.15.1: 「岁末」 suimo — 中式 group, curated fx, reserved video       */
+/* ------------------------------------------------------------------ */
+
+test("v0.15.1 registers 岁末 in the 中式 group, cycle, favourites and reserved video", () => {
+  const root = path.join(__dirname, "..");
+  const css = fs.readFileSync(path.join(root, "newtab.css"), "utf8");
+  const js = fs.readFileSync(path.join(root, "newtab.js"), "utf8");
+  const scene = core.SCENES.suimo;
+  assert.ok(scene, "missing suimo scene");
+  assert.equal(scene.name, "岁末");
+  assert.equal(scene.image, "assets/wallpapers/suimo.webp");
+  assert.equal(scene.preview, 'url("assets/wallpapers/suimo-thumb.webp")');
+  // Reserved video path: suimo.mp4 ships with the extension now (1280x720
+  // H.264 loop); if the file is later removed the page falls back to the still
+  // + Canvas fx after the video element's `error`.
+  assert.equal(scene.video, "assets/wallpapers/suimo.mp4");
+  assert.equal(core.getSceneVideo("suimo"), "assets/wallpapers/suimo.mp4");
+  const suimoMp4 = path.join(root, scene.video);
+  if (fs.existsSync(suimoMp4)) {
+    const mp4 = fs.readFileSync(suimoMp4);
+    assert.equal(mp4.subarray(4, 8).toString("ascii"), "ftyp", "suimo.mp4 should be an mp4");
+    assert.ok(mp4.length > 200 * 1024, "suimo.mp4 should be a real loop");
+    assert.equal(core.hasSceneVideo("suimo"), true);
+  } else {
+    assert.equal(core.hasSceneVideo("suimo"), false);
+  }
+  assert.equal(core.getSceneGroup("suimo"), "chinese");
+  // It runs the Canvas fx pipeline (落雪 / 灯笼暖光 / 烟花微光) through its own
+  // `suimo` effect key and keeps the anime type so canvas + video rules apply.
+  assert.equal(scene.anime, "suimo");
+  assert.equal(require("../lib/anime-fx.js").hasEffect(scene.anime), true);
+  assert.equal(core.getSceneType("suimo"), "anime");
+  assert.equal(core.isSubjectScene("suimo"), false);
+  // Old settings unchanged, new scene id round-trips through export/import.
+  assert.equal(core.normalizeSettings({ version: 4, scene: "suimo" }).scene, "suimo");
+  assert.equal(core.parseImportPayload(core.createExportPayload({ scene: "suimo" })).settings.scene, "suimo");
+  // Cycle / favourites reach it right after 蝶影夜.
+  const keys = Object.keys(core.SCENES);
+  assert.equal(keys[keys.length - 1], "suimo");
+  assert.equal(core.getNextScene("anime-girl2", {}, {}), "suimo");
+  assert.equal(core.getNextScene("suimo", {}, {}), "winter");
+  // Favourites keep built-in order: 雪湖 comes first, so 岁末 wraps back to it.
+  assert.deepEqual(core.getSceneCycle({ scenes: ["suimo", "winter"] }, { favoritesOnly: true }), ["winter", "suimo"]);
+  assert.equal(core.getNextScene("anime-girl2", { scenes: ["suimo", "winter"] }, { favoritesOnly: true }), "winter");
+  assert.equal(core.getNextScene("winter", { scenes: ["suimo", "winter"] }, { favoritesOnly: true }), "suimo");
+
+  // Assets ship locally as WebP (still + 480px thumb).
+  for (const file of [scene.image, "assets/wallpapers/suimo-thumb.webp"]) {
+    const full = path.join(root, file);
+    assert.ok(fs.existsSync(full), `missing ${file}`);
+    const head = fs.readFileSync(full).subarray(0, 12).toString("ascii");
+    assert.equal(head.slice(0, 4), "RIFF");
+    assert.equal(head.slice(8, 12), "WEBP");
+  }
+
+  // CSS: per-scene block with edge veil, photo, drift and a dedicated shade
+  // rule; the 中式 grid rule exists so the settings group renders.
+  const vars = readSceneVars(css, "suimo");
+  assert.equal(vars["scene-photo"], 'url("assets/wallpapers/suimo.webp")');
+  assert.match(vars["scene-veil-grad"], /180deg/);
+  const veils = [1, 2, 3, 4, 5, 6].map((n) => Number(vars["veil-" + n]));
+  assert.ok(veils.every((v) => v >= 0.02 && v <= 0.45), "veil stops stay light");
+  assert.ok(Number(vars["photo-duration"].replace("s", "")) >= 50);
+  assert.ok(Number(vars["scene-drift-scale"]) > 1.04);
+  const shadeStart = css.indexOf('html[data-scene="suimo"][data-scene-type="anime"] .scene-shade {');
+  assert.ok(shadeStart >= 0, "missing suimo scene-shade rule");
+  const shadeBlock = css.slice(shadeStart, css.indexOf("}", shadeStart));
+  assert.match(shadeBlock, /var\(--scene-veil-grad\)/);
+  assert.ok(/\.scene-grid--chinese\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/.test(css), "missing .scene-grid--chinese rule");
+
+  // newtab.js: 中式 group, tile class, video source and favourite star wiring.
+  assert.ok(js.includes('title: "中式"'), "中式 group title");
+  assert.ok(js.includes('scenesInGroup("chinese")'), "中式 group uses getSceneGroup");
+  assert.ok(js.includes("scene-tile--chinese"), "suimo tile class");
+  assert.ok(js.includes("sceneVideoSource("), "video source helper for chinese scenes");
+  assert.ok(js.includes("createFavoriteButton"), "favourite star reused on every tile");
+
+  // Curated suimo fx draws snow, lantern glow and fireworks in the VM
+  // harness, and honours reduced motion + hidden pages.
+  const { api, state } = loadAnimeFxHarness();
+  const fx = api.createAnimeFx({
+    width: 0,
+    height: 0,
+    dataset: {},
+    style: {},
+    getContext: () => makeFakeCanvasContext(state.log),
+    getBoundingClientRect: () => ({ width: 640, height: 360 })
+  });
+  state.hidden = false;
+  fx.setScene("suimo");
+  assert.equal(fx.getScene(), "suimo");
+  assert.equal(fx.getState().state, "playing");
+  let clock = 1000;
+  const step = (ms) => {
+    clock += ms;
+    const fn = state.frames.shift();
+    assert.ok(fn, "suimo: no frame scheduled");
+    fn(clock);
+  };
+  step(0);
+  step(40);
+  const drawn = state.log.filter((entry) => entry.op === "drawImage");
+  // Night halos + fireworks bloom + sparks + lanterns (+ cores) + snow.
+  assert.ok(drawn.length >= 90, `suimo: expected snow + lanterns + fireworks, got ${drawn.length}`);
+  const sizes = drawn.map((entry) => entry.args[3]);
+  assert.ok(sizes.some((w) => w > 100), "large lantern / firework glow sprites");
+  assert.ok(sizes.some((w) => w > 0 && w <= 8), "small snow / spark sprites");
+  assert.ok(drawn.every((entry) => entry.args[3] > 0 && entry.args[4] > 0), "sprite sizes positive");
+  // Snow moves between frames when motion is on.
+  const before = fx.getState().elapsed;
+  step(40);
+  assert.ok(fx.getState().elapsed > before, "elapsed advances");
+  state.motionReduce = true;
+  fx.setMotion(true);
+  assert.equal(fx.getState().state, "static");
+  state.motionReduce = false;
+  fx.setMotion(true);
+  assert.equal(fx.getState().state, "playing");
+  state.hidden = true;
+  state.visibility.forEach((fn) => fn());
+  assert.equal(fx.getState().state, "static");
+  state.hidden = false;
+  state.visibility.forEach((fn) => fn());
+  assert.equal(fx.getState().state, "playing");
+  fx.destroy();
 });
