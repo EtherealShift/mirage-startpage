@@ -17,7 +17,7 @@ test("defaults use Bing, the winter lake backdrop and four starter shortcuts", (
   assert.equal(core.SCENES.winter.name, "雪湖");
   assert.equal(core.SCENES.winter.image, "assets/wallpapers/winter-lake.webp");
   assert.match(core.SCENES.winter.preview, /winter-lake-thumb\.webp/);
-  assert.equal(Object.keys(core.SCENES).length, 16);
+  assert.equal(Object.keys(core.SCENES).length, 20);
   assert.equal(settings.glassBlur, 26);
   assert.equal(settings.showQuote, true);
   assert.equal(settings.searchSuggestions, true);
@@ -162,7 +162,7 @@ test("v1 aurora defaults migrate to snow lake, later aurora choices stay", () =>
   assert.equal(core.normalizeSettings({ scene: "aurora" }).scene, "aurora");
 });
 
-test("five photo presets, four anime scenes, three live wallpapers and four gradients are available", () => {
+test("five photo presets, eight anime scenes, three live wallpapers and four gradients are available", () => {
   assert.deepEqual(Object.keys(core.SCENES), [
     "winter",
     "forest",
@@ -179,7 +179,11 @@ test("five photo presets, four anime scenes, three live wallpapers and four grad
     "anime-hills",
     "anime-coast",
     "anime-night",
-    "magnolia-court"
+    "magnolia-court",
+    "anime-sky",
+    "jiangnan",
+    "palace-snow",
+    "forest-shrine"
   ]);
   const entries = Object.entries(core.SCENES);
   const photos = entries.filter(([, scene]) => Boolean(scene.image) && !scene.anime);
@@ -187,7 +191,7 @@ test("five photo presets, four anime scenes, three live wallpapers and four grad
   const live = entries.filter(([, scene]) => Boolean(scene.live));
   const gradients = entries.filter(([, scene]) => !scene.image && !scene.live);
   assert.equal(photos.length, 5);
-  assert.equal(anime.length, 4);
+  assert.equal(anime.length, 8);
   assert.equal(live.length, 3);
   assert.equal(gradients.length, 4);
   assert.equal(core.DEFAULT_SETTINGS.scene, "winter");
@@ -227,7 +231,16 @@ test("five photo presets, four anime scenes, three live wallpapers and four grad
     assert.equal(core.getSceneGroup(key), "anime");
     assert.equal(scene.group, "anime");
     assert.ok(
-      scene.anime === "hills" || scene.anime === "coast" || scene.anime === "night" || scene.anime === "magnolia",
+      [
+        "hills",
+        "coast",
+        "night",
+        "magnolia",
+        "sky",
+        "jiangnan",
+        "palace",
+        "shrine"
+      ].includes(scene.anime),
       `bad anime fx key: ${key}`
     );
     assert.ok(fs.existsSync(path.join(__dirname, "..", scene.image)), `missing anime image: ${scene.image}`);
@@ -236,8 +249,26 @@ test("five photo presets, four anime scenes, three live wallpapers and four grad
     assert.ok(fs.existsSync(path.join(__dirname, "..", preview[1])), `missing anime thumbnail: ${key}`);
     assert.equal(core.normalizeSettings({ scene: key }).scene, key);
   }
-  assert.deepEqual(anime.map(([key]) => key), ["anime-hills", "anime-coast", "anime-night", "magnolia-court"]);
-  assert.deepEqual(anime.map(([, scene]) => scene.anime), ["hills", "coast", "night", "magnolia"]);
+  assert.deepEqual(anime.map(([key]) => key), [
+    "anime-hills",
+    "anime-coast",
+    "anime-night",
+    "magnolia-court",
+    "anime-sky",
+    "jiangnan",
+    "palace-snow",
+    "forest-shrine"
+  ]);
+  assert.deepEqual(anime.map(([, scene]) => scene.anime), [
+    "hills",
+    "coast",
+    "night",
+    "magnolia",
+    "sky",
+    "jiangnan",
+    "palace",
+    "shrine"
+  ]);
   for (const [key] of live) {
     assert.equal(core.getSceneGroup(key), "live");
   }
@@ -593,10 +624,20 @@ test("live wallpaper quality controller lowers frame rate on slow frames and low
   assert.ok(Math.abs(q.interval() - lw.FRAME_INTERVALS.full) < 1e-6);
 });
 
-test("anime ambient fx module exposes the four scene effects and a frame-rate controller", () => {
+test("anime ambient fx module exposes the eight scene effects and a frame-rate controller", () => {
   const fx = require("../lib/anime-fx.js");
-  assert.deepEqual(fx.EFFECT_KEYS, ["hills", "coast", "night", "magnolia", "title"]);
-  for (const key of ["hills", "coast", "night", "magnolia"]) {
+  assert.deepEqual(fx.EFFECT_KEYS, [
+    "hills",
+    "coast",
+    "night",
+    "magnolia",
+    "sky",
+    "jiangnan",
+    "palace",
+    "shrine",
+    "title"
+  ]);
+  for (const key of ["hills", "coast", "night", "magnolia", "sky", "jiangnan", "palace", "shrine"]) {
     assert.equal(fx.hasEffect(key), true, `missing anime fx: ${key}`);
   }
   assert.equal(fx.hasEffect("nonexistent"), false);
@@ -784,15 +825,14 @@ test("magnolia-court scene is registered in the anime group, cycle and rotation"
   assert.equal(core.getSceneGroup("magnolia-court"), "anime");
   assert.equal(core.normalizeSettings({ scene: "magnolia-court" }).scene, "magnolia-court");
 
-  // The scene sits at the end of the anime block, right after 星湖 and just
-  // before the wrap back to the first scene, so the "换一张风景" cycle and
-  // the auto rotation reach it in the same order the settings grid lists it.
+  // The scene sits in the anime block right after 星湖; since v0.12 the four
+  // new anime scenes follow it, so it is no longer the last anime entry (see
+  // the v0.12 ordering test below).
   const keys = Object.keys(core.SCENES);
   const magnoliaIndex = keys.indexOf("magnolia-court");
   assert.equal(magnoliaIndex, keys.indexOf("anime-night") + 1);
-  assert.equal(keys[(magnoliaIndex + 1) % keys.length], keys[0]);
   const animeKeys = keys.filter((key) => core.getSceneGroup(key) === "anime");
-  assert.equal(animeKeys[animeKeys.length - 1], "magnolia-court");
+  assert.equal(animeKeys.indexOf("magnolia-court"), animeKeys.indexOf("anime-night") + 1);
   assert.equal(core.getSceneGroup(keys[magnoliaIndex - 1]), "anime");
 
   // The wallpaper and its thumbnail ship with the extension (no remote URL).
@@ -929,5 +969,259 @@ test("magnolia-court css tunes bright-wall legibility and only animates transfor
     for (const prop of props) {
       assert.ok(allowed.has(prop), `@keyframes ${match[1]} animates non-composited property ${prop}`);
     }
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* v0.12: 云屿 / 江南 / 雪宫 / 森社 + 视频壁纸（真·动图）               */
+/* ------------------------------------------------------------------ */
+
+test("v0.12 registers four anime scenes in order, cycle, rotation and the anime group", () => {
+  const keys = Object.keys(core.SCENES);
+  const expected = ["anime-sky", "jiangnan", "palace-snow", "forest-shrine"];
+  assert.deepEqual(keys.slice(-4), expected);
+  // They sit right after 玉兰庭 and wrap back to 雪湖, so the "换一张风景"
+  // cycle and the automatic rotation reach them in grid order.
+  assert.equal(keys.indexOf("anime-sky"), keys.indexOf("magnolia-court") + 1);
+  assert.equal(keys[(keys.indexOf("forest-shrine") + 1) % keys.length], keys[0]);
+  const animeKeys = keys.filter((key) => core.getSceneGroup(key) === "anime");
+  assert.equal(animeKeys.length, 8);
+  assert.deepEqual(animeKeys.slice(-4), expected);
+
+  const meta = {
+    "anime-sky": { name: "云屿", image: "assets/wallpapers/anime-sky.webp", anime: "sky" },
+    jiangnan: { name: "江南", image: "assets/wallpapers/jiangnan.webp", anime: "jiangnan" },
+    "palace-snow": { name: "雪宫", image: "assets/wallpapers/palace-snow.webp", anime: "palace" },
+    "forest-shrine": { name: "森社", image: "assets/wallpapers/forest-shrine.webp", anime: "shrine" }
+  };
+  const root = path.join(__dirname, "..");
+  for (const key of expected) {
+    const scene = core.SCENES[key];
+    assert.ok(scene, `missing scene ${key}`);
+    assert.equal(scene.name, meta[key].name);
+    assert.equal(scene.image, meta[key].image);
+    assert.equal(scene.preview, 'url("' + meta[key].image.replace(/\.webp$/, "-thumb.webp") + '")');
+    assert.equal(scene.anime, meta[key].anime);
+    assert.equal(scene.group, "anime");
+    assert.equal(core.getSceneType(key), "anime");
+    assert.equal(core.getSceneGroup(key), "anime");
+    assert.equal(core.normalizeSettings({ scene: key }).scene, key);
+    const imagePath = path.join(root, scene.image);
+    const thumbPath = path.join(root, meta[key].image.replace(/\.webp$/, "-thumb.webp"));
+    assert.ok(fs.existsSync(imagePath), `missing ${scene.image}`);
+    assert.ok(fs.existsSync(thumbPath), `missing thumbnail for ${key}`);
+    assert.equal(fs.readFileSync(imagePath).subarray(0, 4).toString("ascii"), "RIFF");
+    assert.equal(fs.readFileSync(imagePath).subarray(8, 12).toString("ascii"), "WEBP");
+    assert.ok(fs.statSync(imagePath).size > 80 * 1024, `image too small: ${key}`);
+    assert.ok(fs.statSync(thumbPath).size > 8 * 1024, `thumbnail too small: ${key}`);
+  }
+  // 云屿 / 江南 / 雪宫 reserve a video; 森社 and the rest stay still-image + Canvas.
+  for (const key of ["anime-sky", "jiangnan", "palace-snow"]) {
+    assert.equal(core.getSceneVideo(key), "assets/wallpapers/" + key + ".mp4");
+  }
+  for (const key of ["forest-shrine", "anime-hills", "winter"]) {
+    assert.equal(core.getSceneVideo(key), "");
+    assert.equal(core.hasSceneVideo(key), false);
+  }
+  // Video wallpapers are optional files: hasSceneVideo() must reflect what is
+  // actually on disk. 江南 and 雪宫 ship their mp4 now; 云屿 may still be
+  // missing, in which case the page falls back to the still image + Canvas.
+  for (const key of expected) {
+    const declared = Boolean(core.getSceneVideo(key));
+    const videoPath = path.join(root, "assets/wallpapers/" + key + ".mp4");
+    const present = declared && fs.existsSync(videoPath) && fs.statSync(videoPath).size > 1024;
+    assert.equal(core.hasSceneVideo(key), present, `hasSceneVideo disagrees with disk for ${key}`);
+  }
+  for (const key of ["jiangnan", "palace-snow"]) {
+    assert.equal(core.hasSceneVideo(key), true, key + ".mp4 is bundled");
+    // A real mp4 (ISO-BMFF `ftyp` box), not a placeholder.
+    const mp4 = fs.readFileSync(path.join(root, "assets/wallpapers/" + key + ".mp4"));
+    assert.equal(mp4.subarray(4, 8).toString("ascii"), "ftyp", key + ".mp4 should be an mp4");
+  }
+  // Old saved settings still resolve, and unknown video entries are ignored.
+  const old = core.normalizeSettings({ version: 4, scene: "anime-night" });
+  assert.equal(old.scene, "anime-night");
+  assert.equal(outsideVideo("anime-sky"), "");
+  // Import/export round-trips the new scene ids.
+  const payload = core.createExportPayload({ scene: "palace-snow" });
+  const parsed = core.parseImportPayload(JSON.stringify(payload));
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.settings.scene, "palace-snow");
+});
+
+/** getSceneVideo must never hand out remote or unsafe URLs. */
+function outsideVideo(key) {
+  const original = core.SCENES[key].video;
+  core.SCENES[key].video = "https://example.com/x.mp4";
+  const remote = core.getSceneVideo(key);
+  core.SCENES[key].video = original;
+  return remote;
+}
+
+test("v0.12 fx draws every new scene with its own layers and respects motion, reduced motion and hidden pages", () => {
+  // Build a fresh harness per scene so the fake canvas context log is clean.
+  const layers = {
+    sky: { minSprites: 14, maxWidth: 400 },
+    jiangnan: { minSprites: 10, maxWidth: 400 },
+    palace: { minSprites: 20, maxWidth: 300 },
+    shrine: { minSprites: 20, maxWidth: 400 }
+  };
+  for (const [key, spec] of Object.entries(layers)) {
+    const { api, state } = loadAnimeFxHarness();
+    const fx = api.createAnimeFx({
+      width: 0,
+      height: 0,
+      dataset: {},
+      style: {},
+      getContext: () => makeFakeCanvasContext(state.log),
+      getBoundingClientRect: () => ({ width: 640, height: 360 })
+    });
+    state.hidden = false;
+    fx.setScene(key);
+    assert.equal(fx.getScene(), key);
+    assert.equal(fx.getState().state, "playing");
+    assert.ok(state.frames.length > 0, `${key}: loop should be scheduled`);
+    let clock = 1000;
+    const step = (ms) => {
+      clock += ms;
+      const fn = state.frames.shift();
+      assert.ok(fn, `${key}: no frame scheduled`);
+      fn(clock);
+    };
+    step(0);
+    step(40);
+    const drawn = state.log.filter((entry) => entry.op === "drawImage");
+    assert.ok(drawn.length >= spec.minSprites, `${key}: expected a full layer stack, got ${drawn.length}`);
+    const widths = drawn.map((entry) => entry.args[3]);
+    assert.ok(widths.some((w) => w > 100), `${key}: expected large soft glow sprites`);
+    assert.ok(widths.every((w) => w > 0), `${key}: sprite widths must be positive`);
+    // The palette stays within a sane range and every layer is composite.
+    assert.ok(drawn.every((entry) => entry.args[4] > 0), `${key}: sprite heights must be positive`);
+
+    const before = fx.getState().elapsed;
+    step(40);
+    assert.ok(fx.getState().elapsed > before, `${key}: elapsed should advance`);
+
+    // prefers-reduced-motion stops the loop and falls back to static.
+    state.motionReduce = true;
+    fx.setMotion(true);
+    assert.equal(fx.getState().state, "static");
+    state.motionReduce = false;
+    fx.setMotion(false);
+    assert.equal(fx.getState().state, "static");
+    fx.setMotion(true);
+    assert.equal(fx.getState().state, "playing");
+
+    // Page hidden pauses, becoming visible resumes.
+    state.hidden = true;
+    state.visibility.forEach((fn) => fn());
+    assert.equal(fx.getState().state, "static");
+    state.hidden = false;
+    state.visibility.forEach((fn) => fn());
+    assert.equal(fx.getState().state, "playing");
+    fx.destroy();
+  }
+});
+
+test("v0.12 scenes tune CSS legibility per artwork and keep the anime grid consistent", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "newtab.css"), "utf8");
+  const expectations = {
+    "anime-sky": { photo: "assets/wallpapers/anime-sky.webp", brightEnd: true },
+    jiangnan: { photo: "assets/wallpapers/jiangnan.webp", brightEnd: true },
+    "palace-snow": { photo: "assets/wallpapers/palace-snow.webp", brightEnd: false },
+    "forest-shrine": { photo: "assets/wallpapers/forest-shrine.webp", brightEnd: true }
+  };
+  for (const [key, spec] of Object.entries(expectations)) {
+    const vars = readSceneVars(css, key);
+    assert.equal(vars["scene-photo"], 'url("' + spec.photo + '")');
+    assert.ok(Number(vars["photo-duration"].replace("s", "")) >= 50, `${key}: slow camera drift expected`);
+    assert.ok(Number(vars["scene-drift-scale"]) > 1.04, `${key}: lens drift needs overscan`);
+    const veils = [1, 2, 3, 4, 5, 6].map((n) => Number(vars["veil-" + n]));
+    assert.ok(veils.every((v) => v >= 0.2 && v <= 0.8), `${key}: veil stops out of range`);
+    if (spec.brightEnd) {
+      assert.ok(veils[5] >= 0.5, `${key}: bright lower artwork needs a stronger bottom veil`);
+      assert.ok(veils[5] > veils[2], `${key}: bottom should be darker than the sky`);
+    } else {
+      assert.ok(veils[5] > veils[2], "night sky should stay lighter than the wall/snow at the bottom");
+    }
+    const card = /rgba\((\d+),\s*(\d+),\s*(\d+),\s*([0-9.]+)\)/.exec(vars["scene-card-base"]);
+    assert.ok(card, `${key}: scene-card-base should be an rgba glass tint`);
+    assert.ok(relativeLuminance([+card[1], +card[2], +card[3]]) < 0.05);
+    assert.ok(Number(card[4]) >= 0.48, `${key}: frosted cards need a deeper base on bright scenes`);
+    // Each scene ships its own tuned .scene-shade rule.
+    const shadeStart = css.indexOf('html[data-scene="' + key + '"][data-scene-type="anime"] .scene-shade {');
+    assert.ok(shadeStart >= 0, `${key}: missing scene-shade rule`);
+    const shadeBlock = css.slice(shadeStart, css.indexOf("}", shadeStart));
+    assert.match(shadeBlock, /var\(--veil-1/);
+    assert.match(shadeBlock, /var\(--veil-6/);
+    assert.match(shadeBlock, /180deg/);
+    assert.ok(css.includes('html[data-scene="' + key + '"][data-scene-type="anime"] body.has-custom .scene-shade'), `${key}: missing custom-background reset`);
+  }
+  // The anime grid still fits four columns per row; eight tiles wrap in two
+  // rows automatically (grid-auto-flow is row by default).
+  const animeGrid = /\.scene-grid--anime\s*\{([^}]*)\}/.exec(css);
+  assert.ok(animeGrid, "missing .scene-grid--anime rule");
+  assert.match(animeGrid[1], /repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
+  // Video layer rules exist: overlay above the photo, hidden for custom
+  // backgrounds and reduced motion, Canvas fades out while the video plays.
+  assert.ok(css.includes(".scene-video {"));
+  assert.ok(css.includes('html[data-scene-type="anime"] .scene-video.is-active'));
+  assert.ok(css.includes("body.has-custom .scene-video"));
+  assert.ok(css.includes("html[data-motion=\"off\"] .scene-video"));
+  const reducedMotion = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reducedMotion, /\.scene-video/);
+  // Every @keyframes entry still only animates transform/opacity.
+  for (const match of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+    const bodyStart = match.index + match[0].length;
+    let depth = 1;
+    let cursor = bodyStart;
+    while (depth > 0 && cursor < css.length) {
+      if (css[cursor] === "{") depth += 1;
+      else if (css[cursor] === "}") depth -= 1;
+      cursor += 1;
+    }
+    const body = css.slice(bodyStart, cursor - 1);
+    const props = new Set();
+    for (const prop of body.matchAll(/([a-z-]+)\s*:/g)) props.add(prop[1]);
+    const allowed = new Set(["transform", "opacity", "background-position"]);
+    for (const prop of props) {
+      assert.ok(allowed.has(prop), `@keyframes ${match[1]} animates non-composited property ${prop}`);
+    }
+  }
+});
+
+test("v0.12 video wallpaper markup, version and manifest match the release", () => {
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "newtab.html"), "utf8");
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
+  const js = fs.readFileSync(path.join(root, "newtab.js"), "utf8");
+  assert.equal(manifest.version, "0.12.0");
+  assert.ok(html.includes("v0.12.0"), "newtab.html should show v0.12.0");
+  // Permission stays storage-only and nothing loads remotely.
+  assert.deepEqual(manifest.permissions, ["storage"]);
+  assert.equal(manifest.host_permissions, undefined);
+  assert.ok(!/https?:\/\//.test(manifest.permissions.join(",")));
+  // The full-screen video element: autoplay, muted, loop, playsinline.
+  const videoTag = /<video id="wallpaper-video"[^>]*>/.exec(html);
+  assert.ok(videoTag, "missing #wallpaper-video element");
+  for (const attr of ["autoplay", "muted", "loop", "playsinline", "aria-hidden=\"true\""]) {
+    assert.ok(videoTag[0].includes(attr), `video element is missing ${attr}`);
+  }
+  assert.ok(!videoTag[0].includes("controls"), "wallpaper video must not show controls");
+  // The video layer sits above the photo and below the Canvas effects.
+  const backdrop = html.slice(html.indexOf('<div class="backdrop"'), html.indexOf('<div class="app">'));
+  assert.ok(backdrop.indexOf('id="wallpaper-image"') < backdrop.indexOf('id="wallpaper-video"'));
+  assert.ok(backdrop.indexOf('id="wallpaper-video"') < backdrop.indexOf('id="anime-canvas"'));
+  // newtab.js drives the video: poster from the still WebP, error fallback,
+  // pause on hidden / reduced motion / motion-off, resume on visible.
+  assert.ok(js.includes('video.setAttribute("poster", sceneMeta.image)'));
+  assert.ok(js.includes('addEventListener("error", handleVideoError)'));
+  assert.ok(js.includes("getSceneVideo(sceneKey)"));
+  assert.ok(js.includes("prefers-reduced-motion: reduce"));
+  // Only the scenes that declare a video may ship one; scenes without the
+  // `video` field (forest-shrine, magnolia-court) stay still-image only.
+  for (const key of ["forest-shrine", "magnolia-court", "anime-hills"]) {
+    assert.equal(core.getSceneVideo(key), "");
+    assert.equal(core.hasSceneVideo(key), false);
   }
 });

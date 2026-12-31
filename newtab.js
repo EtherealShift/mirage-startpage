@@ -50,6 +50,7 @@
   const $ = (id) => document.getElementById(id);
   const els = {
     wallpaperImage: $("wallpaper-image"),
+    wallpaperVideo: $("wallpaper-video"),
     liveCanvas: $("live-canvas"),
     animeCanvas: $("anime-canvas"),
     openSettings: $("open-settings"),
@@ -149,6 +150,7 @@
   let animeFxApi = null;
   let sceneTransitionTimer = null;
   const ANIME_THUMB_FX = [];
+  const VIDEO_FX = [];
   let searchHistory = [];
   let suggestions = [];
   let suggestionsOpen = false;
@@ -1031,17 +1033,146 @@
    * Keeps the anime Canvas particle layer in sync with the current scene.
    * It is active only for anime scenes while the built-in background (not a
    * custom upload) is shown; `setMotion` handles the 背景动效 switch and the
-   * engine itself follows prefers-reduced-motion and page visibility.
+   * engine itself follows prefers-reduced-motion and page visibility. When
+   * the scene's bundled mp4 is playing, the video takes over the background
+   * and the Canvas layer is blocked (it returns when the video can't play).
    */
-  function syncAnimeFx() {
+  function applyAnimeFxState() {
     if (!animeFx || !animeFxApi) return;
     const sceneMeta = SCENES[settings.scene] || SCENES.winter;
     const customActive = isCustomBackgroundActive();
+    const videoPlaying = Boolean(
+      els.wallpaperVideo && els.wallpaperVideo.classList.contains("is-active")
+    );
     const effectKey = sceneMeta.anime && !customActive ? sceneMeta.anime : "";
     animeFx.setScene(effectKey);
     animeFx.setMotion(settings.motion);
-    animeFx.setBlocked(customActive || document.body.classList.contains("has-custom"));
+    animeFx.setBlocked(
+      customActive ||
+        document.body.classList.contains("has-custom") ||
+        videoPlaying
+    );
     syncAnimeThumbFx();
+  }
+
+  function syncAnimeFx() {
+    syncSceneVideo();
+    applyAnimeFxState();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Video wallpapers (v0.12)                                            */
+  /* ------------------------------------------------------------------ */
+
+  const VIDEO_STATE = {
+    sceneKey: "",
+    url: "",
+    brokenScene: ""
+  };
+
+  /**
+   * Drives the full-bleed `<video>` layer for scenes that declare a
+   * `video` mp4 (currently 「云屿」, 「江南」 and 「雪宫」). Returns true when the video
+   * is the active background, in which case the Canvas effects step aside.
+   *
+   * Rules:
+   *   - only an anime scene with `video` and the built-in background (not a
+   *     custom upload) uses the video;
+   *   - the source is attached lazily and `poster` points at the still WebP,
+   *     so a missing / undecodable mp4 simply fires `error` and the page
+   *     keeps the still image + Canvas effects (no console noise, no error);
+   *   - 「背景动效」 off or prefers-reduced-motion stops playback and shows
+   *     the poster; the page being hidden pauses and visible resumes;
+   *   - a video that reported `error` for the current scene is remembered so
+   *     syncs (theme toggles etc.) do not retry the broken file.
+   */
+  function syncSceneVideo() {
+    const video = els.wallpaperVideo;
+    if (!video) return false;
+    const sceneMeta = SCENES[settings.scene] || SCENES.winter;
+    const sceneKey = settings.scene;
+    const customActive = isCustomBackgroundActive();
+    const source =
+      sceneMeta.anime && !customActive ? core.getSceneVideo(sceneKey) : "";
+    // Re-try after the user switched away and back: only a scene switch
+    // resets the remembered failure.
+    if (VIDEO_STATE.sceneKey !== sceneKey) {
+      VIDEO_STATE.sceneKey = sceneKey;
+      if (VIDEO_STATE.brokenScene === sceneKey) VIDEO_STATE.brokenScene = "";
+    }
+    const broken = Boolean(source) && VIDEO_STATE.brokenScene === sceneKey;
+    const wanted = Boolean(source) && !broken;
+
+    if (!wanted) {
+      if (VIDEO_STATE.url) {
+        video.pause();
+        video.classList.remove("is-active");
+        video.removeAttribute("src");
+        video.removeAttribute("poster");
+        video.load();
+        VIDEO_STATE.url = "";
+      }
+      return false;
+    }
+
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shouldPlay = settings.motion && !reduced && !document.hidden;
+
+    // 场景切换 / 首次进入时再挂载源与 poster，避免为所有场景预加载 mp4。
+    if (VIDEO_STATE.url !== source) {
+      VIDEO_STATE.url = source;
+      video.classList.remove("is-active");
+      if (sceneMeta.image) video.setAttribute("poster", sceneMeta.image);
+      else video.removeAttribute("poster");
+      video.setAttribute("src", source);
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = "auto";
+    }
+
+    if (shouldPlay) {
+      const promise = video.play();
+      if (promise && typeof promise.catch === "function") {
+        // The bundled mp4 may be missing; `error` handles the fallback, and
+        // an autoplay rejection is harmless (the still image stays visible).
+        promise.catch(() => {});
+      }
+    } else {
+      // 动效关闭 / 系统减少动效 / 页面隐藏：停在 poster（静态 WebP）。
+      if (!video.paused) video.pause();
+      video.classList.remove("is-active");
+    }
+
+    // Only claim the background once the video actually has frames; if it
+    // fails, fall back to the still image + Canvas effect.
+    const hasFrame =
+      !video.error && video.readyState >= 2 && shouldPlay && !video.paused;
+    if (hasFrame) video.classList.add("is-active");
+    else video.classList.remove("is-active");
+    return hasFrame;
+  }
+
+  function handleVideoReady() {
+    const video = els.wallpaperVideo;
+    if (!video || !VIDEO_STATE.url || video.error) return;
+    if (video.readyState >= 2 && !video.paused) syncAnimeFx();
+  }
+
+  function handleVideoError() {
+    const video = els.wallpaperVideo;
+    if (!video || !VIDEO_STATE.url) return;
+    // A missing or undecodable mp4 must never break the page: remember the
+    // scene and fall back to the still image + Canvas effects.
+    VIDEO_STATE.brokenScene = settings.scene;
+    VIDEO_STATE.url = "";
+    video.classList.remove("is-active");
+    video.removeAttribute("src");
+    video.removeAttribute("poster");
+    video.load();
+    syncAnimeFx();
   }
 
   /**
@@ -1054,6 +1185,31 @@
     const running = settingsOpen && settings.motion;
     for (const entry of ANIME_THUMB_FX) {
       entry.fx.setPaused(!running);
+    }
+    // Video scene tiles: the mini mp4 only plays while the settings sheet is
+    // open and motion is allowed (CSS already hides it under reduced motion).
+    // Tiles are rebuilt by renderStaticOptions(), so entries missing from
+    // this list are already detached and their playback stops.
+    for (const entry of VIDEO_FX) {
+      const video = entry.video;
+      if (!video) continue;
+      if (running) {
+        if (!entry.attached) {
+          entry.attached = true;
+          if (entry.poster) video.setAttribute("poster", entry.poster);
+          video.setAttribute("src", entry.src);
+          video.muted = true;
+          video.loop = true;
+          video.playsInline = true;
+          video.preload = "auto";
+        }
+        const promise = video.play();
+        if (promise && typeof promise.catch === "function") {
+          promise.catch(() => {});
+        }
+      } else if (!video.paused) {
+        video.pause();
+      }
     }
   }
 
@@ -1750,10 +1906,42 @@
     return { canvas, fx };
   }
 
+  /**
+   * Mini mp4 preview for a video scene tile (v0.12). The source is attached
+   * lazily when the settings sheet opens; a missing mp4 stays invisible and
+   * the Canvas preview behind it remains in charge.
+   */
+  function createVideoThumbPreview(key, scene, host) {
+    const src = core.getSceneVideo(key);
+    if (!src) return null;
+    const video = makeEl("video", "scene-video-preview");
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = "none";
+    video.tabIndex = -1;
+    video.setAttribute("aria-hidden", "true");
+    video.addEventListener("loadeddata", () => {
+      if (video.getAttribute("src")) video.classList.add("is-ready");
+    });
+    video.addEventListener("error", () => {
+      video.classList.remove("is-ready");
+    });
+    host.append(video);
+    return { video, src, poster: scene.image || "", attached: false };
+  }
+
   function renderStaticOptions() {
     const sceneFragment = document.createDocumentFragment();
     for (const entry of ANIME_THUMB_FX.splice(0)) {
       if (entry.fx && typeof entry.fx.destroy === "function") entry.fx.destroy();
+    }
+    for (const entry of VIDEO_FX.splice(0)) {
+      if (entry.video) {
+        entry.video.pause();
+        entry.video.removeAttribute("src");
+        entry.video.load();
+      }
     }
     const sceneGroups = [
       {
@@ -1788,7 +1976,11 @@
         "scene-grid scene-grid--" + group.modifier
       );
       for (const [key, scene] of group.entries) {
-        const label = makeEl("label", "scene-tile" + (scene.anime ? " scene-tile--anime" : ""));
+        const hasVideo = Boolean(scene.anime && core.getSceneVideo(key));
+        let tileClass = "scene-tile";
+        if (scene.anime) tileClass += " scene-tile--anime";
+        if (hasVideo) tileClass += " scene-tile--video";
+        const label = makeEl("label", tileClass);
         const input = document.createElement("input");
         input.type = "radio";
         input.name = "scene-option";
@@ -1801,11 +1993,21 @@
           thumb.append(makeEl("span", "scene-live-badge", "动态"));
         }
         if (scene.anime) {
-          thumb.append(makeEl("span", "scene-live-badge scene-anime-badge", "动漫"));
+          thumb.append(
+            makeEl(
+              "span",
+              "scene-live-badge scene-anime-badge",
+              hasVideo ? "动图" : "动漫"
+            )
+          );
           const preview = createAnimeThumbPreview(scene.anime, thumb);
           if (preview) {
             thumb.append(preview.canvas);
             ANIME_THUMB_FX.push({ fx: preview.fx });
+          }
+          if (hasVideo) {
+            const videoPreview = createVideoThumbPreview(key, scene, thumb);
+            if (videoPreview) VIDEO_FX.push(videoPreview);
           }
         }
         const tick = makeEl("span", "scene-tick");
@@ -2542,6 +2744,16 @@
       void handleToastAction();
     });
 
+    // Video wallpapers (v0.12): a missing mp4 fires `error` and the page
+    // silently keeps the still image + Canvas effects; a video that starts
+    // playing takes over and pauses the Canvas layer.
+    if (els.wallpaperVideo) {
+      els.wallpaperVideo.addEventListener("loadeddata", handleVideoReady);
+      els.wallpaperVideo.addEventListener("canplay", handleVideoReady);
+      els.wallpaperVideo.addEventListener("playing", handleVideoReady);
+      els.wallpaperVideo.addEventListener("error", handleVideoError);
+    }
+
     // Lifecycle
     window.addEventListener(
       "pointermove",
@@ -2569,6 +2781,9 @@
           if (!rotateTimer) scheduleRotation();
         }
       }
+      // Video wallpapers: pause while hidden, resume (or stay on poster)
+      // when the page is visible again.
+      syncAnimeFx();
     });
     window.addEventListener("pagehide", () => {
       if (saveTimer) {

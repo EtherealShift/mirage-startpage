@@ -323,6 +323,128 @@ html[data-scene="magnolia-court"] {
   --scene-hero-veil: radial-gradient(ellipse 62% 46% at 50% 40%, rgba(8, 18, 30, 0.44) 0%, rgba(8, 18, 30, 0.28) 48%, transparent 78%), radial-gradient(ellipse 46% 32% at 50% 81%, rgba(12, 16, 24, 0.36) 0%, transparent 76%);
 }
 
+/* 「云屿」 (v0.12): bright pastel cloud sea + low sun. The top is deep violet
+   sky (light veil), the middle carries the sun glare past the clock, and
+   the cloud bank at the bottom is very bright — so the veil has a dark dip
+   across the middle and a heavy lift at the bottom. */
+html[data-scene="anime-sky"] {
+  --scene-base: linear-gradient(160deg, #3c3a8c 0%, #8a6fb8 46%, #f0b6b4 100%);
+  --orb-a: #ffd0d6;
+  --orb-b: #c4a6ff;
+  --orb-c: #ffe6b0;
+  --orb-d: #8fb0ff;
+  --glow-a: 255, 200, 218;
+  --glow-b: 255, 226, 168;
+  --scene-photo: url("assets/wallpapers/anime-sky.webp");
+  --scene-photo-position: 50% 50%;
+  --photo-duration: 52s;
+  --scene-drift-scale: 1.075;
+  --veil-1: 0.46;
+  --veil-2: 0.4;
+  --veil-3: 0.34;
+  --veil-4: 0.36;
+  --veil-5: 0.46;
+  --veil-6: 0.66;
+  --scene-card-base: rgba(22, 18, 46, 0.52);
+  --scene-chip-tint: rgba(22, 18, 46, 0.48);
+  --scene-card-hover: rgba(22, 18, 46, 0.58);
+  --scene-card-focus: rgba(22, 18, 46, 0.64);
+  --scene-chip-hover: rgba(34, 28, 68, 0.68);
+  --scene-text-shadow: 0 1px 3px rgba(14, 10, 34, 0.7), 0 2px 18px rgba(14, 10, 34, 0.5);
+  --scene-hero-veil: radial-gradient(ellipse 64% 48% at 50% 42%, rgba(16, 12, 38, 0.5) 0%, rgba(16, 12, 38, 0.32) 48%, transparent 78%), radial-gradient(ellipse 48% 34% at 50% 80%, rgba(16, 12, 38, 0.4) 0%, transparent 76%);
+}
+
+/* 「江南」 (v0.12): the brightest preset — a pale morning sky and reflective
+   canal. Nothing in the frame is dark, so every stop is heavier than the
+   other anime scenes, with the bottom (water + footer) the darkest. */
+html[data-scene="jiangnan"] {
+  --scene-base: linear-gradient(165deg, #a9b8cc 0%, #c9c4c4 46%, #7e9a94 100%);
+  --orb-a: #ffdcd6;
+  --orb-b: #ffc8d4;
+  --orb-c: #d8e6c4;
+  --orb-d: #a8c4cc;
+  --glow-a: 255, 210, 196;
+  --glow-b: 190, 224, 214;
+  --scene-photo: url("assets/wallpapers/jiangnan.webp");
+  --scene-photo-position: 50% 50%;
+  --photo-duration: 56s;
+  --scene-drift-scale: 1.075;
+  --veil-1: 0.56;
+  --veil-2: 0.48;
+  --veil-3: 0.4;
+  --veil-4: 0.42;
+  --veil-5: 0.52;
+  --veil-6: 0.7;
+  --scene-card-base: rgba(18, 24, 34, 0.54);
+  --scene-chip-tint: rgba(18, 24, 34, 0.5);
+  --scene-card-hover: rgba(18, 24, 34, 0.6);
+  --scene-card-focus: rgba(18, 24, 34, 0.66);
+  --scene-chip-hover: rgba(30, 40, 54, 0.68);
+  --scene-text-shadow: 0 1px 3px rgba(8, 14, 24, 0.72), 0 2px 18px rgba(8, 14, 24, 0.54);
+  --scene-hero-veil: radial-gradient(ellipse 66% 48% at 50% 42%, rgba(8, 14, 26, 0.54) 0%, rgba(8, 14, 26, 0.36) 48%, transparent 78%), radial-gradient(ellipse 48% 34% at 50% 80%, rgba(8, 14, 26, 0.44) 0%, transparent 76%);
+}
+
+/* 「雪宫」 (v0.12): deep indigo night sky with a bright red wall and warm
+   lanterns in the middle. The night sky needs the lightest veil, the wall
+   band and the snow-reflecting water at the bottom need the heaviest. */
+html[data-scene="palace-snow"] {
+  --scene-base: linear-gradient(165deg, #0f1c48 0%, #2a2f6a 46%, #3a2a48 100%);
+  --orb-a: #ffd2c4;
+  --orb-b: #a8b8ff;
+  --orb-c: #ffb38a;
+  --orb-d: #7a8ad8;
+  --glow-a: 255, 186, 150;
+  --glow-b: 170, 194, 255;
+  --scene-photo: url("assets/wallpapers/palace-snow.webp");
+  --scene-photo-position: 50% 50%;
+  --photo-duration: 56s;
+  --scene-drift-scale: 1.07;
+  --veil-1: 0.42;
+  --veil-2: 0.32;
+  --veil-3: 0.26;
+  --veil-4: 0.34;
+  --veil-5: 0.46;
+  --veil-6: 0.6;
+  --scene-card-base: rgba(10, 12, 32, 0.52);
+  --scene-chip-tint: rgba(10, 12, 32, 0.48);
+  --scene-card-hover: rgba(10, 12, 32, 0.58);
+  --scene-card-focus: rgba(10, 12, 32, 0.64);
+  --scene-chip-hover: rgba(20, 24, 54, 0.68);
+  --scene-text-shadow: 0 1px 3px rgba(4, 6, 20, 0.72), 0 2px 18px rgba(4, 6, 20, 0.52);
+  --scene-hero-veil: radial-gradient(ellipse 64% 48% at 50% 42%, rgba(4, 8, 24, 0.52) 0%, rgba(4, 8, 24, 0.34) 48%, transparent 78%), radial-gradient(ellipse 48% 34% at 50% 80%, rgba(4, 8, 24, 0.42) 0%, transparent 76%);
+}
+
+/* 「森社」 (v0.12): dense green canopy with a bright sun burst at the top
+   left and a reflective stream at the bottom. The top centre (clock area)
+   gets a friendly darkening to tame the sun; the bottom lifts for the
+   footer. */
+html[data-scene="forest-shrine"] {
+  --scene-base: linear-gradient(165deg, #14361f 0%, #244a2e 46%, #1e3a3a 100%);
+  --orb-a: #d8f6b4;
+  --orb-b: #8fe2a6;
+  --orb-c: #fff0b8;
+  --orb-d: #6fd0d8;
+  --glow-a: 208, 244, 172;
+  --glow-b: 160, 226, 186;
+  --scene-photo: url("assets/wallpapers/forest-shrine.webp");
+  --scene-photo-position: 50% 50%;
+  --photo-duration: 52s;
+  --scene-drift-scale: 1.075;
+  --veil-1: 0.5;
+  --veil-2: 0.42;
+  --veil-3: 0.34;
+  --veil-4: 0.34;
+  --veil-5: 0.42;
+  --veil-6: 0.58;
+  --scene-card-base: rgba(8, 24, 18, 0.52);
+  --scene-chip-tint: rgba(8, 24, 18, 0.48);
+  --scene-card-hover: rgba(8, 24, 18, 0.58);
+  --scene-card-focus: rgba(8, 24, 18, 0.64);
+  --scene-chip-hover: rgba(16, 40, 30, 0.68);
+  --scene-text-shadow: 0 1px 3px rgba(4, 16, 10, 0.72), 0 2px 18px rgba(4, 16, 10, 0.5);
+  --scene-hero-veil: radial-gradient(ellipse 64% 48% at 50% 42%, rgba(4, 16, 10, 0.5) 0%, rgba(4, 16, 10, 0.32) 48%, transparent 78%), radial-gradient(ellipse 48% 34% at 50% 80%, rgba(4, 16, 10, 0.4) 0%, transparent 76%);
+}
+
 *,
 *::before,
 *::after {
@@ -774,6 +896,99 @@ html[data-scene="magnolia-court"][data-scene-type="anime"] .scene-shade {
 
 html[data-scene="magnolia-court"][data-scene-type="anime"] body.has-custom .scene-shade {
   background: rgba(3, 6, 17, var(--scene-dim));
+}
+
+/* v0.12 anime presets: each gets its own readability shade tuned to where
+   the bright artwork sits (see the per-scene --veil-* above). */
+html[data-scene="anime-sky"][data-scene-type="anime"] .scene-shade {
+  background:
+    linear-gradient(180deg, rgba(6, 6, 28, var(--veil-1, 0.46)) 0%, rgba(6, 6, 28, var(--veil-2, 0.4)) 16%, rgba(6, 6, 28, var(--veil-3, 0.34)) 34%, rgba(6, 6, 28, var(--veil-4, 0.36)) 56%, rgba(6, 6, 28, var(--veil-5, 0.46)) 78%, rgba(6, 6, 28, var(--veil-6, 0.66)) 100%),
+    linear-gradient(180deg, rgba(4, 4, 20, 0) 38%, rgba(4, 4, 20, 0) 58%, rgba(4, 4, 20, 0.26) 100%),
+    radial-gradient(ellipse at center, transparent 44%, rgba(6, 6, 24, 0.3) 100%),
+    rgba(3, 6, 17, var(--scene-dim));
+}
+
+html[data-scene="anime-sky"][data-scene-type="anime"] body.has-custom .scene-shade {
+  background: rgba(3, 6, 17, var(--scene-dim));
+}
+
+html[data-scene="jiangnan"][data-scene-type="anime"] .scene-shade {
+  background:
+    linear-gradient(180deg, rgba(8, 12, 22, var(--veil-1, 0.56)) 0%, rgba(8, 12, 22, var(--veil-2, 0.48)) 16%, rgba(8, 12, 22, var(--veil-3, 0.4)) 36%, rgba(8, 12, 22, var(--veil-4, 0.42)) 58%, rgba(8, 12, 22, var(--veil-5, 0.52)) 80%, rgba(8, 12, 22, var(--veil-6, 0.7)) 100%),
+    linear-gradient(180deg, rgba(6, 10, 18, 0.22) 0%, rgba(6, 10, 18, 0) 16%, rgba(6, 10, 18, 0) 66%, rgba(6, 10, 18, 0.34) 100%),
+    radial-gradient(ellipse at center, transparent 42%, rgba(6, 10, 18, 0.32) 100%),
+    rgba(3, 6, 17, var(--scene-dim));
+}
+
+html[data-scene="jiangnan"][data-scene-type="anime"] body.has-custom .scene-shade {
+  background: rgba(3, 6, 17, var(--scene-dim));
+}
+
+html[data-scene="palace-snow"][data-scene-type="anime"] .scene-shade {
+  background:
+    linear-gradient(180deg, rgba(4, 6, 22, var(--veil-1, 0.42)) 0%, rgba(4, 6, 22, var(--veil-2, 0.32)) 18%, rgba(4, 6, 22, var(--veil-3, 0.26)) 38%, rgba(4, 6, 22, var(--veil-4, 0.34)) 58%, rgba(4, 6, 22, var(--veil-5, 0.46)) 78%, rgba(4, 6, 22, var(--veil-6, 0.6)) 100%),
+    linear-gradient(180deg, rgba(2, 4, 16, 0.18) 0%, rgba(2, 4, 16, 0) 18%, rgba(2, 4, 16, 0) 44%, rgba(2, 4, 16, 0.22) 66%, rgba(2, 4, 16, 0.36) 100%),
+    radial-gradient(ellipse at center, transparent 46%, rgba(3, 6, 20, 0.26) 100%),
+    rgba(3, 6, 17, var(--scene-dim));
+}
+
+html[data-scene="palace-snow"][data-scene-type="anime"] body.has-custom .scene-shade {
+  background: rgba(3, 6, 17, var(--scene-dim));
+}
+
+html[data-scene="forest-shrine"][data-scene-type="anime"] .scene-shade {
+  background:
+    linear-gradient(180deg, rgba(4, 14, 10, var(--veil-1, 0.5)) 0%, rgba(4, 14, 10, var(--veil-2, 0.42)) 16%, rgba(4, 14, 10, var(--veil-3, 0.34)) 36%, rgba(4, 14, 10, var(--veil-4, 0.34)) 58%, rgba(4, 14, 10, var(--veil-5, 0.42)) 78%, rgba(4, 14, 10, var(--veil-6, 0.58)) 100%),
+    radial-gradient(ellipse 56% 40% at 50% 30%, rgba(4, 14, 10, 0.24) 0%, transparent 74%),
+    linear-gradient(180deg, rgba(2, 10, 8, 0.16) 0%, rgba(2, 10, 8, 0) 20%, rgba(2, 10, 8, 0) 70%, rgba(2, 10, 8, 0.3) 100%),
+    radial-gradient(ellipse at center, transparent 44%, rgba(3, 10, 10, 0.28) 100%),
+    rgba(3, 6, 17, var(--scene-dim));
+}
+
+html[data-scene="forest-shrine"][data-scene-type="anime"] body.has-custom .scene-shade {
+  background: rgba(3, 6, 17, var(--scene-dim));
+}
+
+/* ---------- Video wallpapers (v0.12) ---------- */
+
+/* A bundled mp4 sits directly above the anime photo and below the Canvas
+   effects. The page adds `.is-active` only once the video can actually
+   play; until then (and when the file is missing) the still WebP + Canvas
+   effect stays visible. While the video plays the Canvas effect is paused
+   and hidden, and animation is off / reduced motion / custom backgrounds
+   fall the video back to its poster (the still WebP). */
+.scene-video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+
+html[data-scene-type="anime"] .scene-video.is-active {
+  opacity: 1;
+}
+
+/* 视频接管背景时 Canvas 粒子层退让；动效关闭时视频直接隐藏、只剩静态图。 */
+html[data-scene-type="anime"] .scene-video.is-active ~ .anime-canvas,
+html[data-motion="off"] .scene-video.is-active ~ .anime-canvas {
+  opacity: 0;
+  visibility: hidden;
+}
+
+body.has-custom .scene-video {
+  visibility: hidden;
+  opacity: 0 !important;
+}
+
+html[data-motion="off"] .scene-video {
+  display: none !important;
 }
 
 .anime-canvas {
@@ -2559,6 +2774,39 @@ html[data-show-shortcuts="off"] .shortcuts-wrap {
   gap: 10px;
 }
 
+.scene-tile--video .scene-anime-badge {
+  color: rgba(255, 250, 236, 0.94);
+  background: rgba(18, 30, 58, 0.66);
+  border-color: rgba(255, 224, 168, 0.36);
+}
+
+.scene-tile--video .scene-anime-badge::before {
+  background: rgb(var(--glow-b, 255, 226, 168));
+  box-shadow: 0 0 6px rgb(var(--glow-b, 255, 226, 168));
+}
+
+/* Mini mp4 preview inside a video scene tile (v0.12): hidden until the
+   video has frames, so a missing mp4 leaves the Canvas preview visible. */
+.scene-video-preview {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.scene-video-preview.is-ready {
+  opacity: 1;
+}
+
+.scene-tick {
+  z-index: 2;
+}
+
 .scene-grid--live {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
@@ -3952,8 +4200,10 @@ html[data-motion="off"][data-scene-transition="in"] .hero .quote-block {
     display: none !important;
   }
 
-  .scene-thumb-fx {
-    display: none;
+  .scene-video,
+  .scene-thumb-fx,
+  .scene-video-preview {
+    display: none !important;
   }
 
   *,
