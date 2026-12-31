@@ -1195,8 +1195,8 @@ test("v0.12 video wallpaper markup, version and manifest match the release", () 
   const html = fs.readFileSync(path.join(root, "newtab.html"), "utf8");
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
   const js = fs.readFileSync(path.join(root, "newtab.js"), "utf8");
-  assert.equal(manifest.version, "0.12.0");
-  assert.ok(html.includes("v0.12.0"), "newtab.html should show v0.12.0");
+  assert.equal(manifest.version, "0.14.1");
+  assert.ok(html.includes("v0.14.1"), "newtab.html should show v0.14.1");
   // Permission stays storage-only and nothing loads remotely.
   assert.deepEqual(manifest.permissions, ["storage"]);
   assert.equal(manifest.host_permissions, undefined);

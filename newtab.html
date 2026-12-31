@@ -136,76 +136,78 @@
         <h1 class="sr-only">雾屿 · 新标签页</h1>
         <section class="hero" aria-label="搜索与快捷入口">
           <div class="hero-primary">
-          <div id="clock-block" class="clock-block">
-            <p class="eyebrow">
-              <span class="daypart-icon" aria-hidden="true">
-                <svg class="icon"><use id="daypart-use" href="#i-sun"></use></svg>
-              </span>
-              <span id="greeting">你好</span>
-              <span class="eyebrow-dot" aria-hidden="true"></span>
-              <span id="date-label"></span>
-            </p>
-            <time id="clock" class="clock" datetime="">
-              <span id="clock-period" class="clock-period" hidden></span>
-              <span id="clock-main" class="clock-main"><span id="clock-hours">--</span><span class="clock-colon">:</span><span id="clock-minutes">--</span></span>
-            </time>
-            <p id="lunar-label" class="lunar-line" aria-live="off"></p>
-          </div>
-
-          <form id="search-form" class="search-shell" role="search">
-            <button id="engine-button" class="engine-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="engine-menu" aria-label="切换搜索引擎，当前为 Bing">
-              <img id="engine-logo" class="engine-logo" src="assets/engines/bing.svg" alt="" width="28" height="28" draggable="false">
-              <span id="engine-name" class="sr-only">Bing</span>
-              <svg class="icon engine-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
-            </button>
-            <span class="search-divider" aria-hidden="true"></span>
-            <input id="query" class="search-input" type="text" name="q" role="combobox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autofocus aria-label="搜索网页或输入网址" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false" placeholder="搜索网页，或输入网址">
-            <span class="search-kbd" aria-hidden="true"><kbd>/</kbd></span>
-            <button class="search-submit" type="submit" aria-label="搜索" title="搜索">
-              <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
-            </button>
-            <div id="engine-menu" class="engine-menu" role="menu" aria-label="选择搜索引擎" hidden></div>
-            <div id="search-suggestions" class="search-suggestions" role="listbox" aria-label="搜索建议" hidden></div>
-          </form>
-          <p id="prefix-hint" class="prefix-hint" aria-live="polite" hidden></p>
-          </div>
-
-          <div id="shortcuts-section" class="shortcuts-wrap">
-            <div class="shortcut-divider" aria-hidden="true"></div>
-            <h2 class="sr-only">快捷入口</h2>
-            <div id="shortcuts" class="shortcuts"></div>
-          </div>
-
-          <section id="notes-block" class="notes-block" aria-label="便签" hidden>
-            <div class="notes-head">
-              <span class="notes-title">
-                <svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg>
-                便签
-              </span>
-              <button id="notes-clear-done" class="notes-clear" type="button" title="清除已完成" hidden>清除已完成</button>
-            </div>
-            <ul id="notes-list" class="notes-list"></ul>
-            <form id="notes-form" class="notes-form" autocomplete="off">
-              <input id="notes-input" class="notes-input" type="text" maxlength="200" placeholder="写点待办，回车添加…" aria-label="新增便签">
-              <button class="notes-add" type="submit" aria-label="添加便签" title="添加">
-                <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
-              </button>
-            </form>
-          </section>
-
-          <section id="quote-block" class="quote-block" aria-label="随机诗句">
-            <span class="quote-mark" aria-hidden="true">“</span>
-            <div class="quote-copy" aria-live="polite" aria-atomic="true">
-              <blockquote id="quote-text" class="quote-text"></blockquote>
-              <p class="quote-meta">
-                <span id="quote-kind" class="quote-kind"></span>
-                <span id="quote-source" class="quote-source"></span>
+            <div id="clock-block" class="clock-block">
+              <p class="eyebrow">
+                <span class="daypart-icon" aria-hidden="true">
+                  <svg class="icon"><use id="daypart-use" href="#i-sun"></use></svg>
+                </span>
+                <span id="greeting">你好</span>
+                <span class="eyebrow-dot" aria-hidden="true"></span>
+                <span id="date-label"></span>
               </p>
+              <time id="clock" class="clock" datetime="">
+                <span id="clock-period" class="clock-period" hidden></span>
+                <span id="clock-main" class="clock-main"><span id="clock-hours">--</span><span class="clock-colon">:</span><span id="clock-minutes">--</span></span>
+              </time>
+              <p id="lunar-label" class="lunar-line" aria-live="off"></p>
             </div>
-            <button id="quote-refresh" class="quote-refresh" type="button" title="换一句" aria-label="随机换一句">
-              <svg class="icon" aria-hidden="true"><use href="#i-shuffle"></use></svg>
-            </button>
-          </section>
+
+            <form id="search-form" class="search-shell" role="search">
+              <button id="engine-button" class="engine-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="engine-menu" aria-label="切换搜索引擎，当前为 Bing">
+                <img id="engine-logo" class="engine-logo" src="assets/engines/bing.svg" alt="" width="28" height="28" draggable="false">
+                <span id="engine-name" class="sr-only">Bing</span>
+                <svg class="icon engine-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </button>
+              <span class="search-divider" aria-hidden="true"></span>
+              <input id="query" class="search-input" type="text" name="q" role="combobox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autofocus aria-label="搜索网页或输入网址" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false" placeholder="搜索网页，或输入网址">
+              <span class="search-kbd" aria-hidden="true"><kbd>/</kbd></span>
+              <button class="search-submit" type="submit" aria-label="搜索" title="搜索">
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+              </button>
+              <div id="engine-menu" class="engine-menu" role="menu" aria-label="选择搜索引擎" hidden></div>
+              <div id="search-suggestions" class="search-suggestions" role="listbox" aria-label="搜索建议" hidden></div>
+            </form>
+            <p id="prefix-hint" class="prefix-hint" aria-live="polite" hidden></p>
+          </div>
+
+            <div id="shortcuts-section" class="shortcuts-wrap">
+              <div class="shortcut-divider" aria-hidden="true"></div>
+              <h2 class="sr-only">快捷入口</h2>
+              <div id="shortcuts" class="shortcuts"></div>
+            </div>
+
+            <section id="notes-block" class="notes-block" aria-label="便签" hidden>
+              <div class="notes-head">
+                <span class="notes-title">
+                  <svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg>
+                  便签
+                </span>
+                <button id="notes-clear-done" class="notes-clear" type="button" title="清除已完成" hidden>清除已完成</button>
+              </div>
+              <ul id="notes-list" class="notes-list"></ul>
+              <form id="notes-form" class="notes-form" autocomplete="off">
+                <input id="notes-input" class="notes-input" type="text" maxlength="200" placeholder="写点待办，回车添加…" aria-label="新增便签">
+                <button class="notes-add" type="submit" aria-label="添加便签" title="添加">
+                  <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+                </button>
+              </form>
+            </section>
+        </section>
+
+        <section id="quote-block" class="quote-block" aria-label="随机诗句">
+          <span class="quote-mark quote-mark--open" aria-hidden="true">“</span>
+          <div class="quote-copy" aria-live="polite" aria-atomic="true">
+            <blockquote id="quote-text" class="quote-text"></blockquote>
+            <p class="quote-meta">
+              <span class="quote-rule" aria-hidden="true"></span>
+              <span id="quote-kind" class="quote-kind"></span>
+              <span id="quote-source" class="quote-source"></span>
+            </p>
+          </div>
+          <span class="quote-mark quote-mark--close" aria-hidden="true">”</span>
+          <button id="quote-refresh" class="quote-refresh" type="button" title="换一句" aria-label="随机换一句">
+            <svg class="icon" aria-hidden="true"><use href="#i-shuffle"></use></svg>
+          </button>
         </section>
       </main>
 
@@ -422,7 +424,7 @@
             <p class="sheet-note">设置通过 Chrome 同步；自定义背景、最近搜索与便签只保存在本机，不包含在导出文件中。导入或恢复后，可以在提示条上撤销。</p>
           </section>
 
-          <p class="sheet-version">雾屿 Mirage · v0.12.0<br>诗词典藏均取自公版古籍，不收集数据，也没有账号。</p>
+          <p class="sheet-version">雾屿 Mirage · v0.14.1<br>诗词典藏均取自公版古籍，不收集数据，也没有账号。</p>
         </div>
       </div>
     </dialog>
