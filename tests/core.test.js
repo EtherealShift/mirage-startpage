@@ -817,7 +817,7 @@ test("video wallpaper markup, version and manifest match the release", () => {
   const html = fs.readFileSync(path.join(root, "newtab.html"), "utf8");
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
   const js = fs.readFileSync(path.join(root, "newtab.js"), "utf8");
-  assert.equal(manifest.version, "0.18.0");
+  assert.equal(manifest.version, "0.18.1");
   assert.ok(html.includes("v" + manifest.version + "<br>"), "settings should show the manifest version");
   // Permission stays storage-only and nothing loads remotely.
   assert.deepEqual(manifest.permissions, ["storage"]);
@@ -913,7 +913,7 @@ test("v0.15 keeps the background crisp: light edge veil defaults, user veil slid
   // No scene-level blur: the wallpaper and video are never filtered.
   assert.ok(!/\.scene\s*\{[^}]*filter:\s*blur/.test(css), "wallpaper itself must stay sharp");
   assert.ok(!/\.scene-video\s*\{[^}]*filter:\s*blur/.test(css), "video itself must stay sharp");
-  assert.match(css, /\.search-shell::before,[^{]*\{[^}]*backdrop-filter:\s*blur\(var\(--frost\)\)/);
+  assert.match(css, /\.search-shell::before\s*\{[^}]*backdrop-filter:\s*blur\([^;]*var\(--frost\)/);
   // The page wires the slider and the veil variable.
   assert.ok(js.includes("--scene-veil-alpha"));
   assert.ok(js.includes("sceneVeil"));

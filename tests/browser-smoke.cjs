@@ -46,9 +46,17 @@ async function run() {
     assert.ok(composition.centred && composition.gap > 0 && composition.gap <= 24 && composition.space > .25);
     assert.ok(composition.width > 700 && composition.footerGap > 0 && composition.footerGap < 70);
     assert.ok(await page.locator("#quote-block").isVisible());
-    const line = await page.locator("#quote-text").textContent();
-    await page.locator("#quote-refresh").click();
-    await page.waitForFunction(old => document.querySelector("#quote-text").textContent !== old, line);
+    const quote = page.locator("#quote-text");
+    assert.equal(await page.locator("#quote-refresh, #quote-block svg").count(), 0);
+    assert.equal(await page.locator("#quote-block button").count(), 1);
+    for (const key of ["click", "Enter", "Space"]) {
+      const line = await quote.textContent();
+      if (key === "click") await quote.click();
+      else await quote.press(key);
+      await page.waitForFunction(old => document.querySelector("#quote-text").textContent !== old, line);
+      assert.equal(await quote.evaluate(el => el === document.activeElement), true);
+      assert.ok(await page.locator("#quote-source").textContent());
+    }
     await open();
     await view("appearance");
     await page.locator("#toggle-quote").click();

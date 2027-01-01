@@ -87,7 +87,6 @@
     quoteText: $("quote-text"),
     quoteKind: $("quote-kind"),
     quoteSource: $("quote-source"),
-    quoteRefresh: $("quote-refresh"),
     shortcutDialog: $("shortcut-dialog"),
     shortcutForm: $("shortcut-form"),
     shortcutDialogTitle: $("shortcut-dialog-title"),
@@ -3217,7 +3216,7 @@
     els.clearSearchHistory.addEventListener("click", () => {
       void clearHistory();
     });
-    els.quoteRefresh.addEventListener("click", shuffleQuote);
+    els.quoteText.addEventListener("click", shuffleQuote);
 
     // v0.15: background veil slider
     if (els.sceneVeil) {

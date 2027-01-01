@@ -206,15 +206,14 @@
 
       <footer id="quote-block" class="quote-block" hidden aria-label="随机诗句">
         <div class="quote-copy" aria-live="polite" aria-atomic="true">
-          <blockquote id="quote-text" class="quote-text"></blockquote>
+          <blockquote class="quote-line">
+            <button id="quote-text" class="quote-text" type="button" title="点击换一句"></button>
+          </blockquote>
           <p class="quote-meta">
             <span id="quote-kind" class="sr-only"></span>
             <span id="quote-source" class="quote-source"></span>
           </p>
         </div>
-        <button id="quote-refresh" class="quote-refresh" type="button" title="换一句" aria-label="随机换一句">
-          <svg class="icon" aria-hidden="true"><use href="#i-shuffle"></use></svg>
-        </button>
       </footer>
     </div>
 
@@ -428,7 +427,7 @@
               <input id="toggle-shortcuts" class="switch" type="checkbox">
             </label>
             <label class="switch-row">
-              <span class="switch-copy"><strong>随机诗句</strong><small>在首页底部显示诗句和出处，可点击右侧图标换一句</small></span>
+              <span class="switch-copy"><strong>随机诗句</strong><small>在首页底部显示诗句和出处，点击诗句换一句</small></span>
               <input id="toggle-quote" class="switch" type="checkbox">
             </label>
             <label class="switch-row">
@@ -494,7 +493,7 @@
             <p class="sheet-note">设置通过 Chrome 同步；自定义背景、最近搜索与便签只保存在本机，不包含在导出文件中。导入或恢复后，可以在提示条上撤销。</p>
           </section>
 
-          <p class="sheet-version" data-section="general" hidden>雾屿 Mirage · v0.18.0<br>诗词典藏均取自公版古籍，不收集数据，也没有账号。</p>
+          <p class="sheet-version" data-section="general" hidden>雾屿 Mirage · v0.18.1<br>诗词典藏均取自公版古籍，不收集数据，也没有账号。</p>
         </div>
       </div>
     </dialog>
