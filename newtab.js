@@ -11,11 +11,6 @@
     console.error("Mirage: suggest.js 未能加载");
     return;
   }
-  const liveApi = globalThis.MirageLiveWallpaper;
-  if (!liveApi) {
-    console.error("Mirage: live-wallpaper.js 未能加载");
-    return;
-  }
   const animeApi = globalThis.MirageAnimeFx;
 
   const { ENGINES, SCENES, LIMITS } = core;
@@ -54,7 +49,11 @@
   const els = {
     wallpaperImage: $("wallpaper-image"),
     wallpaperVideo: $("wallpaper-video"),
-    liveCanvas: $("live-canvas"),
+    sceneLayer: document.querySelector(".scene"),
+    previousScene: $("scene-previous"),
+    sceneCurrent: $("scene-current"),
+    sceneFilters: $("scene-filters"),
+    sceneEmpty: $("scene-empty"),
     animeCanvas: $("anime-canvas"),
     openSettings: $("open-settings"),
     sceneSwitch: $("scene-switch"),
@@ -140,8 +139,6 @@
     sceneVeil: $("scene-veil"),
     sceneVeilValue: $("scene-veil-value"),
     toggleSeconds: $("toggle-seconds"),
-    toggleFavoritesOnly: $("toggle-favorites-only"),
-    toggleFavoritesOnlyLabel: $("toggle-favorites-only-label"),
     favoritesCount: $("favorites-count"),
     toggleRotateFavorites: $("toggle-rotate-favorites"),
     historyBlock: $("history-block"),
@@ -169,15 +166,16 @@
   let quoteSwapTimer = null;
   let saveTimer = null;
   let writeChain = Promise.resolve(true);
-  let lastWrittenSerialized = "";
   const ownWriteSnapshots = new Set();
   let resetConfirmTimer = null;
-  let liveWallpaper = null;
   let animeFx = null;
   let animeFxApi = null;
-  let sceneTransitionTimer = null;
-  const ANIME_THUMB_FX = [];
-  const VIDEO_FX = [];
+  let shownScene = "";
+  let sceneFade = null;
+  let fadeRequest = 0;
+  let galleryFilter = "all";
+  let activePreview = null;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let searchHistory = [];
   let suggestions = [];
   let suggestionsOpen = false;
@@ -188,7 +186,7 @@
   let rotateAnchor = 0;
   let lastLunarText = "";
   const NOTES_KEY = "mirage.notes.v1";
-  const SCENE_PHOTO_PRELOAD = Object.create(null);
+  let prefetchedPhoto = null;
 
   let toastTimer = null;
   let toastHideTimer = null;
@@ -205,12 +203,8 @@
   };
   let helpDialogOpener = null;
   let mediaDbPromise = null;
-  const pointerLight = {
-    x: window.innerWidth * 0.5,
-    y: window.innerHeight * 0.36,
-    frame: 0
-  };
-
+  // Settings sync across devices, but media is shared only by tabs on this device.
+  const mediaChanges = new BroadcastChannel(MEDIA_DB);
   /* ------------------------------------------------------------------ */
   /* Small DOM helpers                                                   */
   /* ------------------------------------------------------------------ */
@@ -263,49 +257,6 @@
     } catch {
       return "";
     }
-  }
-
-  function syncSearchHint() {
-    els.searchForm.classList.toggle("has-value", els.query.value.length > 0);
-  }
-
-  function paintPointerLight() {
-    pointerLight.frame = 0;
-    document.documentElement.style.setProperty(
-      "--pointer-x",
-      pointerLight.x + "px"
-    );
-    document.documentElement.style.setProperty(
-      "--pointer-y",
-      pointerLight.y + "px"
-    );
-  }
-
-  function bindGlare(element) {
-    let rect = null;
-    element.addEventListener("pointerenter", () => {
-      rect = element.getBoundingClientRect();
-    });
-    element.addEventListener("pointermove", (event) => {
-      if (event.pointerType === "touch") return;
-      if (!rect) rect = element.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const x = Math.min(
-        100,
-        Math.max(0, ((event.clientX - rect.left) / rect.width) * 100)
-      );
-      const y = Math.min(
-        100,
-        Math.max(0, ((event.clientY - rect.top) / rect.height) * 100)
-      );
-      element.style.setProperty("--glare-x", x.toFixed(1) + "%");
-      element.style.setProperty("--glare-y", y.toFixed(1) + "%");
-    });
-    element.addEventListener("pointerleave", () => {
-      rect = null;
-      element.style.removeProperty("--glare-x");
-      element.style.removeProperty("--glare-y");
-    });
   }
 
   function isEditableTarget(target) {
@@ -447,6 +398,8 @@
       await saveSearchHistory();
     } catch (error) {
       console.warn("Mirage: 删除最近搜索失败", error);
+      await loadSearchHistory();
+      refreshSuggestions();
       showToast("删除失败，请稍后重试");
       return;
     }
@@ -455,13 +408,14 @@
   }
 
   async function clearHistory() {
-    searchHistory = suggest.clearHistory(searchHistory);
+    searchHistory = suggest.clearHistory();
     updateHistoryClearButton();
     renderHistoryList();
     try {
       await saveSearchHistory();
     } catch (error) {
       console.warn("Mirage: 清除最近搜索失败", error);
+      await loadSearchHistory();
       showToast("清除失败，请稍后重试");
       return;
     }
@@ -623,19 +577,15 @@
     const snapshot = JSON.stringify(settings);
     const run = async () => {
       ownWriteSnapshots.add(snapshot);
-      while (ownWriteSnapshots.size > 12) {
-        ownWriteSnapshots.delete(ownWriteSnapshots.values().next().value);
-      }
-      lastWrittenSerialized = snapshot;
       try {
         await writeStored(JSON.parse(snapshot));
         return true;
       } catch (error) {
         console.warn("Mirage: 保存设置失败", error);
-        ownWriteSnapshots.delete(snapshot);
-        if (lastWrittenSerialized === snapshot) lastWrittenSerialized = "";
         showToast("保存失败，请检查浏览器的存储权限");
         return false;
+      } finally {
+        ownWriteSnapshots.delete(snapshot);
       }
     };
     writeChain = writeChain.then(run, run);
@@ -643,6 +593,12 @@
   }
 
   function subscribeStorage() {
+    mediaChanges.onmessage = async ({ data: id }) => {
+      if (id === VIDEO_WALLPAPER_ID) await loadCustomVideoRecord();
+      else if (id === WALLPAPER_ID) await loadWallpaperRecord();
+      else return;
+      applyState();
+    };
     if (
       !chromeApi ||
       !chromeApi.storage ||
@@ -652,29 +608,39 @@
       return;
     }
     chromeApi.storage.onChanged.addListener((changes, areaName) => {
+      // A second new tab must not re-save a history entry deleted in this one.
+      if (areaName === "local" && changes[HISTORY_KEY]) {
+        const next = suggest.normalizeHistory(changes[HISTORY_KEY].newValue);
+        if (JSON.stringify(next) !== JSON.stringify(searchHistory)) {
+          searchHistory = next;
+          updateHistoryClearButton();
+          renderHistoryList();
+          if (suggestionsOpen) refreshSuggestions();
+        }
+      }
+      if (areaName === "local" && changes[NOTES_KEY]) {
+        const next = normalizeNotes(changes[NOTES_KEY].newValue);
+        if (JSON.stringify(next) !== JSON.stringify(notes)) {
+          notes = next;
+          renderNotes();
+        }
+      }
       if (areaName !== "sync" || !changes[SYNC_KEY]) return;
       const incoming = core.normalizeSettings(changes[SYNC_KEY].newValue);
       const serialized = JSON.stringify(incoming);
       if (
         serialized === JSON.stringify(settings) ||
-        ownWriteSnapshots.has(serialized) ||
-        serialized === lastWrittenSerialized
+        ownWriteSnapshots.has(serialized)
       ) {
         return;
       }
+      // The local media notification may still be in flight. Never overwrite
+      // another tab's choice just because its new record hasn't arrived yet.
+      const renderShortcuts = incoming.shortcutKeys !== settings.shortcutKeys ||
+        JSON.stringify(incoming.shortcuts) !== JSON.stringify(settings.shortcuts);
       settings = incoming;
-      let shouldSave = false;
-      if (settings.backgroundMode === "custom" && !wallpapers.record) {
-        settings.backgroundMode = "scene";
-        shouldSave = true;
-      }
-      if (settings.backgroundMode === "custom-video" && !customVideo.record) {
-        settings.backgroundMode = "scene";
-        shouldSave = true;
-      }
       writeSyncCache(settings);
-      applyState({ renderShortcuts: true });
-      if (shouldSave) void persistNow();
+      applyState({ renderShortcuts });
     });
   }
 
@@ -721,24 +687,26 @@
 
   async function mediaPut(record) {
     const db = await openMediaDb();
-    return new Promise((resolve, reject) => {
+    await new Promise((resolve, reject) => {
       const tx = db.transaction(MEDIA_STORE, "readwrite");
       tx.objectStore(MEDIA_STORE).put(record);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error("保存图片失败"));
     });
+    mediaChanges.postMessage(record.id);
   }
 
   async function mediaDelete(id) {
     const db = await openMediaDb();
-    return new Promise((resolve, reject) => {
+    await new Promise((resolve, reject) => {
       const tx = db.transaction(MEDIA_STORE, "readwrite");
       tx.objectStore(MEDIA_STORE).delete(id);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error("移除图片失败"));
     });
+    mediaChanges.postMessage(id);
   }
 
   function revokeWallpaperUrl() {
@@ -769,7 +737,8 @@
   async function loadWallpaperRecord() {
     try {
       const record = await mediaGet(WALLPAPER_ID);
-      if (isValidWallpaperRecord(record)) wallpapers.record = record;
+      revokeWallpaperUrl();
+      wallpapers.record = isValidWallpaperRecord(record) ? record : null;
     } catch (error) {
       console.warn("Mirage: 读取自定义背景失败", error);
     }
@@ -798,7 +767,7 @@
     els.wallpaperUpload.classList.toggle("mini-primary", !hasImage);
     els.wallpaperMeta.textContent = hasImage
       ? (record.name || "自定义图片") + " · 仅保存在本机，不随设置导出"
-      : "JPG、PNG、WebP、AVIF，最大 12 MB；仅保存在本机";
+      : "JPG、PNG、WebP、AVIF，最大 12 MB";
     els.wallpaperMeta.title = hasImage ? record.name || "" : "";
   }
 
@@ -902,7 +871,7 @@
     revokeWallpaperUrl();
     els.wallpaperImage.removeAttribute("src");
     els.wallpaperImage.classList.remove("is-loaded");
-    settings.backgroundMode = "scene";
+    if (settings.backgroundMode === "custom") settings.backgroundMode = "scene";
     applyState();
     await persistNow();
     showToast("已移除自定义背景", {
@@ -954,7 +923,8 @@
   async function loadCustomVideoRecord() {
     try {
       const record = await mediaGet(VIDEO_WALLPAPER_ID);
-      if (isValidVideoRecord(record)) customVideo.record = record;
+      revokeCustomVideoUrl();
+      customVideo.record = isValidVideoRecord(record) ? record : null;
     } catch (error) {
       console.warn("Mirage: 读取自定义视频失败", error);
     }
@@ -997,7 +967,7 @@
         }
       }
     } else {
-      els.customVideoMeta.textContent = "MP4、WebM，最大 48 MB；循环播放，仅保存在本机";
+      els.customVideoMeta.textContent = "MP4、WebM，最大 48 MB，可循环播放";
       els.customVideoMeta.title = "";
       const preview = els.customVideoThumb.querySelector("video");
       if (preview) {
@@ -1018,7 +988,8 @@
   function handleCustomVideoReady() {
     const video = els.wallpaperVideo;
     if (!video || !video.classList.contains("is-custom")) return;
-    if (isCustomVideoActive() && settings.motion && !video.error) {
+    // Uploaded videos have no separate poster. Keep the decoded frame on pause.
+    if (isCustomVideoActive() && video.readyState >= 2 && !video.error) {
       video.classList.add("is-active");
     }
   }
@@ -1036,23 +1007,29 @@
     }
   }
 
-  /**
-   * Drives the full-bleed `<video>` for an uploaded video background. The
-   * same element is shared with bundled scene videos, so the custom class is
-   * toggled and the scene url is detached while custom video takes over.
-   */
+  function videoMotionAllowed() {
+    return settings.motion && !reducedMotion.matches && !document.hidden;
+  }
+
+  // Return true while the custom video owns the shared player, even before
+  // its first frame or when paused. The bundled player must not clear its URL.
   function syncCustomVideo() {
     const video = els.wallpaperVideo;
     if (!video) return false;
     const active = isCustomVideoActive();
     document.body.classList.toggle("has-custom-video", active);
-    video.classList.toggle("is-custom", active);
     if (!active) {
-      if (video.classList.contains("is-active") && VIDEO_STATE.url !== video.getAttribute("src")) {
-        video.classList.remove("is-active");
+      if (video.classList.contains("is-custom")) {
+        video.pause();
+        video.classList.remove("is-custom", "is-active");
+        video.removeAttribute("src");
+        video.load();
       }
       return false;
     }
+    VIDEO_STATE.url = "";
+    VIDEO_STATE.sceneKey = "";
+    video.classList.add("is-custom");
     const url = ensureCustomVideoUrl();
     if (!url) return false;
     if (video.getAttribute("src") !== url) {
@@ -1064,19 +1041,14 @@
       video.playsInline = true;
       video.preload = "auto";
     }
-    const reduced =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const shouldPlay = settings.motion && !reduced && !document.hidden;
-    if (shouldPlay) {
+    if (videoMotionAllowed()) {
       const promise = video.play();
       if (promise && typeof promise.catch === "function") promise.catch(() => {});
-      if (video.readyState >= 2 && !video.paused) video.classList.add("is-active");
-    } else {
-      if (!video.paused) video.pause();
-      video.classList.remove("is-active");
+    } else if (!video.paused) {
+      video.pause();
     }
-    return video.classList.contains("is-active");
+    handleCustomVideoReady();
+    return true;
   }
 
   function validateCustomVideo(blob) {
@@ -1247,7 +1219,6 @@
     els.toggleClock.checked = settings.showClock;
     els.toggle24h.checked = settings.use24Hour;
     if (els.toggleSeconds) els.toggleSeconds.checked = settings.showSeconds;
-    if (els.toggleFavoritesOnly) els.toggleFavoritesOnly.checked = settings.rotateFavoritesOnly;
     if (els.toggleRotateFavorites) els.toggleRotateFavorites.checked = settings.rotateFavoritesOnly;
     els.toggleShortcuts.checked = settings.showShortcuts;
     els.toggleQuote.checked = settings.showQuote;
@@ -1287,27 +1258,26 @@
     const shouldRenderShortcuts = Boolean(options.renderShortcuts) && !options.deferShortcuts;
     const shouldDeferShortcuts = Boolean(options.deferShortcuts);
     const root = document.documentElement;
+    prepareBackgroundFade();
     root.dataset.scene = settings.scene;
+    els.sceneLayer.style.backgroundImage = 'url("' + SCENES[settings.scene].image + '")';
     root.dataset.sceneType = core.getSceneType(settings.scene);
     root.dataset.motion = settings.motion ? "on" : "off";
-    root.dataset.pointer = settings.motion ? "on" : "off";
     root.dataset.showShortcuts = settings.showShortcuts ? "on" : "off";
     root.dataset.showSeconds = settings.showSeconds ? "on" : "off";
     root.dataset.subject = core.isSubjectScene(settings.scene) ? "on" : "off";
-    root.dataset.veil = String(settings.sceneVeil);
+    root.dataset.sceneVeil = String(settings.sceneVeil);
     applySmoothMode();
     root.style.setProperty("--glass-blur", settings.glassBlur + "px");
     root.style.setProperty("--scene-dim", String(settings.sceneDim / 100));
     root.style.setProperty("--scene-veil", String(settings.sceneVeil / 100));
-    // The edge veil replaces the old averaged 2× shade: 50% maps to full
-    // opacity of the scene's edge gradient, 0% removes it, 60% is 1.2×.
+    // The veil controls the edges independently of overall dimming.
     root.style.setProperty(
       "--scene-veil-alpha",
       String(Math.min(1.2, settings.sceneVeil / 50))
     );
 
     applyWallpaperDisplay();
-    syncLiveWallpaper();
     syncAnimeFx();
     applySceneUI();
     applyEngineUI();
@@ -1315,7 +1285,8 @@
     els.shortcutsSection.hidden = !settings.showShortcuts;
     els.quoteBlock.hidden = !settings.showQuote;
     syncLunarVisibility();
-    renderNotes();
+    // Keep focused note controls mounted when only the wallpaper changes.
+    if (els.notesBlock) els.notesBlock.hidden = !settings.showNotes;
     syncRotation();
     updateClock();
     syncControls();
@@ -1345,35 +1316,90 @@
     });
   }
 
-  function preloadScenePhoto(sceneKey) {
-    const scene = SCENES[sceneKey];
-    if (!scene || !scene.image || SCENE_PHOTO_PRELOAD[scene.image]) return;
+  function loadSceneImage(sceneKey) {
+    const src = SCENES[sceneKey]?.image;
+    if (!src) return null;
+    if (prefetchedPhoto?.getAttribute("src") === src) return prefetchedPhoto;
     const image = new Image();
     image.decoding = "async";
-    image.src = scene.image;
-    SCENE_PHOTO_PRELOAD[scene.image] = image;
+    image.src = src;
+    return image;
+  }
+
+  function clearBackgroundFade() {
+    fadeRequest++;
+    sceneFade?.cancel();
+    sceneFade = null;
+    const layer = els.previousScene;
+    layer.hidden = true;
+    layer.replaceChildren();
+    layer.removeAttribute("style");
+  }
+
+  // Preserve the old artwork while the new poster decodes. The foreground
+  // never joins this animation, even when a newer click interrupts a fade.
+  function prepareBackgroundFade() {
+    const next = settings.backgroundMode === "scene" ? settings.scene : settings.backgroundMode;
+    if (next === shownScene) return;
+    const previous = shownScene;
+    shownScene = next;
+    clearBackgroundFade();
+    if (!previous || !SCENES[next] || !videoMotionAllowed()) return;
+
+    const layer = els.previousScene;
+    const still = getComputedStyle(els.sceneLayer);
+    layer.style.backgroundImage = still.backgroundImage;
+    layer.style.backgroundPosition = still.backgroundPosition;
+    const video = els.wallpaperVideo;
+    const image = els.wallpaperImage;
+    const fromVideo = video.classList.contains("is-active") && video.readyState >= 2;
+    const fromImage = document.body.classList.contains("has-custom") && image.naturalWidth;
+    if (fromVideo || fromImage) {
+      // Retain one frame, never a second playing video. Cap the copy at 1920px.
+      const source = fromVideo ? video : image;
+      const width = fromVideo ? video.videoWidth : image.naturalWidth;
+      const height = fromVideo ? video.videoHeight : image.naturalHeight;
+      const scale = Math.min(1, 1920 / Math.max(width, height));
+      const frame = document.createElement("canvas");
+      frame.width = Math.max(1, Math.round(width * scale));
+      frame.height = Math.max(1, Math.round(height * scale));
+      frame.style.objectPosition = getComputedStyle(source).objectPosition;
+      const ctx = frame.getContext("2d");
+      if (ctx && width && height && (fromVideo || image.complete)) {
+        try {
+          ctx.drawImage(source, 0, 0, frame.width, frame.height);
+          layer.append(frame);
+        } catch {
+          // A detached or unavailable frame still has the scene image underneath.
+        }
+      }
+    } else {
+      layer.style.transform = still.transform;
+    }
+    layer.hidden = false;
+    const token = fadeRequest;
+    const poster = loadSceneImage(next);
+    const reveal = () => {
+      if (token !== fadeRequest) return;
+      if (!videoMotionAllowed()) return clearBackgroundFade();
+      sceneFade = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 340, easing: "cubic-bezier(.32,0,.2,1)", fill: "forwards"
+      });
+      sceneFade.onfinish = () => {
+        if (token === fadeRequest) clearBackgroundFade();
+      };
+    };
+    poster.decode().then(reveal, reveal);
   }
 
   function applyScene(sceneKey) {
     if (!Object.prototype.hasOwnProperty.call(SCENES, sceneKey)) return;
     if (settings.scene === sceneKey && settings.backgroundMode === "scene") return;
-    const previousScene = settings.scene;
     settings.scene = sceneKey;
     settings.backgroundMode = "scene";
-    // Pre-decode the incoming photo (and the next one in the rotation) so the
-    // cross-fade never shows a blank frame while the large WebP loads.
-    preloadScenePhoto(sceneKey);
-    const keys = sceneCycleKeys();
-    const nextKey = keys[(keys.indexOf(sceneKey) + 1) % keys.length] || keys[0];
-    if (nextKey) preloadScenePhoto(nextKey);
-    if (previousScene !== sceneKey) {
-      document.documentElement.dataset.sceneTransition = "in";
-      clearTimeout(sceneTransitionTimer);
-      sceneTransitionTimer = setTimeout(() => {
-        delete document.documentElement.dataset.sceneTransition;
-      }, 860);
-    }
+    stopPreview();
     applyState();
+    preloadNextScenePhoto();
     void persistNow();
   }
 
@@ -1384,6 +1410,7 @@
       Boolean(wallpapers.record && wallpapers.record.blob);
     const customVideo = isCustomVideoActive();
     const label = customVideo ? "自定义视频" : customImage ? "自定义" : scene.name;
+    els.sceneCurrent.textContent = "当前 · " + label;
     els.sceneSwitchLabel.textContent = label;
     els.sceneSwitch.setAttribute("aria-label", "切换场景，当前为 " + label);
   }
@@ -1396,85 +1423,45 @@
     );
   }
 
-  function syncLiveWallpaper() {
-    if (!liveWallpaper) return;
-    const sceneMeta = SCENES[settings.scene] || SCENES.winter;
-    const customActive = isCustomBackgroundActive();
-    const liveKey = sceneMeta.live && !customActive ? sceneMeta.live : "";
-    liveWallpaper.setScene(liveKey);
-    liveWallpaper.setMotion(settings.motion);
-  }
-
-  /**
-   * Whether a scene's bundled mp4 may drive the background. Video scenes
-   * declare their file through `core.getSceneVideo()`; the Canvas/photo
-   * scenes (`anime` or the 中式 「岁末」) take part. A missing mp4 fails in the
-   * video element's `error` handler and falls back to the still + Canvas fx.
-   */
   function sceneVideoSource(sceneKey, sceneMeta, customActive) {
-    if (customActive || !sceneMeta) return "";
-    const hasCanvasFx = Boolean(sceneMeta.anime) || core.getSceneGroup(sceneKey) === "chinese";
-    return hasCanvasFx ? core.getSceneVideo(sceneKey) : "";
+    return customActive || !sceneMeta ? "" : core.getSceneVideo(sceneKey);
   }
 
-  /**
-   * Keeps the anime Canvas particle layer in sync with the current scene.
-   * It is active only for anime / 中式 scenes while the built-in background
-   * (not a custom upload) is shown; `setMotion` handles the 背景动效 switch
-   * and the engine itself follows prefers-reduced-motion and page visibility.
-   * When the scene's bundled mp4 is playing, the video takes over the
-   * background and the Canvas layer is blocked (it returns when the video
-   * can't play).
-   */
+  // A scene can combine a video with a transparent, animated detail layer.
+  // Only a custom upload owns the full screen and suppresses the built-in art.
   function applyAnimeFxState() {
     const sceneMeta = SCENES[settings.scene] || SCENES.winter;
     const customActive = isCustomBackgroundActive();
-    const videoScene = isVideoSceneActive();
-    if (animeFx && animeFxApi) {
-      const effectKey = sceneMeta.anime && !customActive ? sceneMeta.anime : "";
-      animeFx.setScene(effectKey);
+    const root = document.documentElement;
+    root.dataset.videoScene = isVideoSceneActive() ? "on" : "off";
+    if (animeFx) {
+      if (!customActive && els.wallpaperVideo.classList.contains("is-active")) {
+        els.animeCanvas.dataset.videoActive = "true";
+      } else {
+        delete els.animeCanvas.dataset.videoActive;
+      }
+      animeFx.setScene(customActive ? "" : sceneMeta.anime || "");
       animeFx.setMotion(settings.motion);
-      // v0.15.2: 视频场景不再叠加 Canvas 粒子层（无论视频是否已出帧），
-      // 视频本身负责动效；只有静态回退时才让 Canvas 动效接管。
-      animeFx.setBlocked(
-        customActive ||
-          document.body.classList.contains("has-custom") ||
-          videoScene
-      );
+      animeFx.setBlocked(customActive || document.body.classList.contains("has-custom"));
     }
-    syncAnimeThumbFx();
+    if (!videoMotionAllowed()) stopPreview();
   }
 
-  /**
-   * v0.15.2: whether the current background is a video scene — a bundled
-   * scene that declares a video (云屿 / 江南 / 雪宫 / 蝶影 / 蝶影夜 / 岁末) or the
-   * user's uploaded custom video. On those scenes the Canvas particle layer
-   * is turned off so only the video animates.
-   */
   function isVideoSceneActive() {
-    const sceneMeta = SCENES[settings.scene] || SCENES.winter;
-    const customActive = isCustomBackgroundActive();
-    if (customActive) return true;
+    if (isCustomBackgroundActive()) return isCustomVideoActive();
     // A broken / missing mp4 falls back to the still image + Canvas effect,
     // so the scene stops counting as a video scene once it has failed.
     if (VIDEO_STATE.brokenScene === settings.scene) return false;
-    const hasCanvasFx = Boolean(sceneMeta.anime) || core.getSceneGroup(settings.scene) === "chinese";
-    return hasCanvasFx && Boolean(core.getSceneVideo(settings.scene));
+    return Boolean(sceneVideoSource(settings.scene, SCENES[settings.scene], false));
   }
 
-  /**
-   * v0.15.2 「流畅模式」(default on): glass surfaces drop backdrop-filter blur
-   * and fall back to translucent tints, and the background drift animations
-   * stop. The user can switch it off in 设置 → 外观.
-   */
   function applySmoothMode() {
     const root = document.documentElement;
     root.dataset.smooth = settings.smoothMode ? "on" : "off";
-    root.dataset.videoScene = isVideoSceneActive() ? "on" : "off";
-    return root.dataset.smooth === "on";
   }
 
   function syncAnimeFx() {
+    if (!videoMotionAllowed() && !els.previousScene.hidden) clearBackgroundFade();
     const customVideoActive = syncCustomVideo();
     if (!customVideoActive) syncSceneVideo();
     applyAnimeFxState();
@@ -1492,8 +1479,8 @@
 
   /**
    * Drives the full-bleed `<video>` layer for scenes that declare a
-   * `video` mp4 (currently 「云屿」, 「江南」 and 「雪宫」). Returns true when the video
-   * is the active background, in which case the Canvas effects step aside.
+   * `video` mp4. Returns true when the video
+   * is the active background, so the effect can follow the moving artwork.
    *
    * Rules:
    *   - only an anime scene with `video` and the built-in background (not a
@@ -1548,10 +1535,7 @@
       return false;
     }
 
-    const reduced =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const shouldPlay = settings.motion && !reduced && !document.hidden;
+    const shouldPlay = videoMotionAllowed();
 
     // 场景切换 / 首次进入时再挂载源与 poster，避免为所有场景预加载 mp4。
     if (VIDEO_STATE.url !== source) {
@@ -1566,14 +1550,14 @@
       video.preload = "auto";
     }
 
-    if (shouldPlay) {
+    if (shouldPlay && video.paused) {
       const promise = video.play();
       if (promise && typeof promise.catch === "function") {
         // The bundled mp4 may be missing; `error` handles the fallback, and
         // an autoplay rejection is harmless (the still image stays visible).
         promise.catch(() => {});
       }
-    } else {
+    } else if (!shouldPlay) {
       // 动效关闭 / 系统减少动效 / 页面隐藏：停在 poster（静态 WebP）。
       if (!video.paused) video.pause();
       video.classList.remove("is-active");
@@ -1618,42 +1602,44 @@
     syncAnimeFx();
   }
 
-  /**
-   * Small decorative previews inside the settings tiles for anime scenes.
-   * They pause while the settings sheet is closed so they cost nothing on
-   * the home page.
-   */
-  function syncAnimeThumbFx() {
-    const settingsOpen = Boolean(els.settingsDialog && els.settingsDialog.open);
-    const running = settingsOpen && settings.motion;
-    for (const entry of ANIME_THUMB_FX) {
-      entry.fx.setPaused(!running);
+  // Only the hovered or keyboard-focused tile needs a decoder or Canvas loop.
+  function stopPreview() {
+    if (!activePreview) return;
+    const { timer, video, fx, canvas } = activePreview;
+    clearTimeout(timer);
+    if (video) {
+      video.pause();
+      video.classList.remove("is-ready");
+      video.removeAttribute("src");
+      video.load();
     }
-    // Video scene tiles: the mini mp4 only plays while the settings sheet is
-    // open and motion is allowed (CSS already hides it under reduced motion).
-    // Tiles are rebuilt by renderStaticOptions(), so entries missing from
-    // this list are already detached and their playback stops.
-    for (const entry of VIDEO_FX) {
-      const video = entry.video;
-      if (!video) continue;
-      if (running) {
-        if (!entry.attached) {
-          entry.attached = true;
-          if (entry.poster) video.setAttribute("poster", entry.poster);
-          video.setAttribute("src", entry.src);
-          video.muted = true;
-          video.loop = true;
-          video.playsInline = true;
-          video.preload = "auto";
-        }
-        const promise = video.play();
-        if (promise && typeof promise.catch === "function") {
-          promise.catch(() => {});
-        }
-      } else if (!video.paused) {
-        video.pause();
+    fx?.destroy();
+    canvas?.remove();
+    activePreview = null;
+  }
+
+  function startPreview(tile, scene) {
+    if (activePreview?.tile === tile) return;
+    stopPreview();
+    if (!scene.anime || !videoMotionAllowed() || !els.settingsDialog.open) return;
+    const entry = { tile };
+    activePreview = entry;
+    entry.timer = setTimeout(() => {
+      if (tile.hidden || !els.settingsDialog.open || !videoMotionAllowed()) return;
+      const video = tile.querySelector("video");
+      if (video) {
+        entry.video = video;
+        video.src = scene.video;
+        video.play().catch(() => {});
       }
-    }
+      if (animeFxApi) {
+        const canvas = makeEl("canvas", "scene-thumb-fx");
+        tile.querySelector(".scene-thumb").append(canvas);
+        entry.canvas = canvas;
+        entry.fx = animeFxApi.createAnimeFx(canvas);
+        entry.fx.setScene(scene.anime);
+      }
+    }, 140);
   }
 
   function cycleScene() {
@@ -1733,7 +1719,7 @@
     }
     const hour = now.getHours();
     els.greeting.textContent = core.getGreeting(hour);
-    els.dateLabel.textContent = core.getDateLabel(now);
+    els.dateLabel.textContent = core.getDateLabel(now).replace(" · 星期", " 周");
     els.daypartUse.setAttribute(
       "href",
       hour < 6 || hour >= 18 ? "#i-moon" : "#i-sun"
@@ -1939,9 +1925,7 @@
         remove.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
-          void removeHistoryEntry(item.text).then(() => {
-            if (document.activeElement === els.query) refreshSuggestions();
-          });
+          void removeHistoryEntry(item.text);
         });
         option.append(remove);
       }
@@ -1994,7 +1978,6 @@
     const item = suggestions[index];
     if (!item) return;
     els.query.value = item.text;
-    syncSearchHint();
     closeSuggestions();
     handleSearch(item);
   }
@@ -2126,7 +2109,6 @@
     settings.shortcuts.forEach((shortcut, index) => {
       const slot = makeEl("div", "shortcut-slot");
       slot.dataset.id = shortcut.id;
-      slot.style.setProperty("--i", String(index));
 
       const link = makeEl("a", "shortcut");
       link.href = shortcut.url;
@@ -2155,6 +2137,7 @@
       const siteIconFile = siteIconForUrl(shortcut.url);
       if (siteIconFile) {
         iconWrap.classList.add("has-site-icon");
+        iconWrap.dataset.site = siteIconFile.split("/").pop().split(".")[0];
         const siteIcon = document.createElement("img");
         siteIcon.className = "shortcut-site-icon";
         siteIcon.src = extensionAssetUrl(siteIconFile);
@@ -2195,7 +2178,6 @@
 
     const limitReached = settings.shortcuts.length >= LIMITS.maxShortcuts;
     const addSlot = makeEl("div", "shortcut-slot add-slot");
-    addSlot.style.setProperty("--i", String(settings.shortcuts.length));
     const addButton = makeEl("button", "shortcut-add");
     addButton.type = "button";
     addButton.title = limitReached
@@ -2360,41 +2342,13 @@
   /* Static option builders                                              */
   /* ------------------------------------------------------------------ */
 
-  /**
-   * Tiny animated Canvas preview for an anime tile in the settings grid.
-   * Paused until the settings sheet opens (see syncAnimeThumbFx).
-   */
-  function createAnimeThumbPreview(animeKey, host) {
-    if (!animeFxApi || !animeKey) return null;
-    const canvas = makeEl("canvas", "scene-thumb-fx");
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.width = 160;
-    canvas.height = 120;
-    host.append(canvas);
-    const fx = animeFxApi.createAnimeFx(canvas);
-    fx.setScene(animeKey);
-    fx.setPaused(true);
-    return { canvas, fx };
-  }
-
-  /**
-   * Mini mp4 preview for a video scene tile (v0.12). The source is attached
-   * lazily when the settings sheet opens; a missing mp4 stays invisible and
-   * the Canvas preview behind it remains in charge.
-   */
-  /**
-   * Builds the favourite star button shown on each scene tile. Clicking it
-   * must not select the scene, so the click is stopped and the label's
-   * default radio activation is left untouched (the star sits inside the
-   * label but is a button, which does not toggle a label's control).
-   */
   function createFavoriteButton(key, scene) {
     const button = makeEl("button", "scene-fav");
     button.type = "button";
     const on = settings.scenes.includes(key);
     button.setAttribute("aria-pressed", on ? "true" : "false");
     button.setAttribute("aria-label", (on ? "取消收藏：" : "收藏场景：") + scene.name);
-    button.title = on ? "取消收藏" : "收藏，轮换只在收藏中时使用";
+    button.title = on ? "取消收藏" : "收藏，仅轮换收藏时使用";
     button.append(makeIcon("star"));
     button.addEventListener("click", (event) => {
       event.preventDefault();
@@ -2412,166 +2366,91 @@
   }
 
   function updateFavoritesUI() {
-    const count = settings.scenes.length;
-    if (els.favoritesCount) {
-      els.favoritesCount.textContent = "已收藏 " + count;
-    }
-    if (els.toggleFavoritesOnly) {
-      els.toggleFavoritesOnly.setAttribute("aria-pressed", settings.rotateFavoritesOnly ? "true" : "false");
-    }
-    if (els.toggleFavoritesOnlyLabel) {
-      els.toggleFavoritesOnlyLabel.textContent = settings.rotateFavoritesOnly
-        ? "轮换只在收藏中"
-        : "轮换全部场景";
-    }
-    if (els.sceneOptions) {
-      const favoritesOnly = settings.rotateFavoritesOnly && settings.scenes.length > 0;
-      for (const tile of els.sceneOptions.querySelectorAll(".scene-tile")) {
-        const star = tile.querySelector(".scene-fav");
-        const key = tile.querySelector('input[name="scene-option"]')?.value;
-        if (!star || !key) continue;
-        const on = settings.scenes.includes(key);
-        tile.classList.toggle("is-unfavorited", favoritesOnly && !on);
-        star.setAttribute("aria-pressed", on ? "true" : "false");
-        star.setAttribute("aria-label", (on ? "取消收藏：" : "收藏场景：") + (SCENES[key]?.name || ""));
-        star.title = on ? "取消收藏" : "收藏，轮换只在收藏中时使用";
-      }
-    }
+    els.favoritesCount.textContent = String(settings.scenes.length);
+    updateGallery();
   }
 
-  function createVideoThumbPreview(key, scene, host) {
-    const src = core.getSceneVideo(key);
-    if (!src) return null;
+  function updateGallery() {
+    let visible = 0;
+    for (const button of els.sceneFilters.children) {
+      button.setAttribute("aria-pressed", String(button.dataset.filter === galleryFilter));
+    }
+    for (const tile of els.sceneOptions.children) {
+      const key = tile.dataset.key;
+      const favorite = settings.scenes.includes(key);
+      const star = tile.querySelector(".scene-fav");
+      star.setAttribute("aria-pressed", String(favorite));
+      star.setAttribute("aria-label", (favorite ? "取消收藏：" : "收藏场景：") + SCENES[key].name);
+      star.title = favorite ? "取消收藏" : "收藏";
+      tile.hidden = galleryFilter === "favorites" && !favorite;
+      if (tile.hidden && activePreview?.tile === tile) stopPreview();
+      if (!tile.hidden) visible++;
+    }
+    els.sceneOptions.hidden = !visible;
+    els.sceneEmpty.hidden = visible > 0;
+  }
+
+  function createVideoThumbPreview(host) {
     const video = makeEl("video", "scene-video-preview");
     video.muted = true;
     video.loop = true;
     video.playsInline = true;
     video.preload = "none";
     video.tabIndex = -1;
-    video.setAttribute("aria-hidden", "true");
-    video.addEventListener("loadeddata", () => {
-      if (video.getAttribute("src")) video.classList.add("is-ready");
+    video.addEventListener("playing", () => {
+      if (video.paused || !video.getAttribute("src")) return;
+      video.classList.add("is-ready");
+      const canvas = host.querySelector("canvas");
+      if (canvas) canvas.dataset.videoActive = "true";
     });
     video.addEventListener("error", () => {
       video.classList.remove("is-ready");
+      const canvas = host.querySelector("canvas");
+      if (canvas) delete canvas.dataset.videoActive;
     });
     host.append(video);
-    return { video, src, poster: scene.image || "", attached: false };
-  }
-
-  function updateFavoritesSection() {
-    const bucket = els.sceneOptions.querySelector(".scene-bucket");
-    const favoritesOnly = settings.rotateFavoritesOnly && settings.scenes.length > 0;
-    if (bucket) bucket.dataset.mode = favoritesOnly ? "favorites" : "all";
-    if (els.toggleFavoritesOnly) {
-      els.toggleFavoritesOnly.setAttribute("aria-pressed", settings.rotateFavoritesOnly ? "true" : "false");
-    }
-    if (els.toggleFavoritesOnlyLabel) {
-      els.toggleFavoritesOnlyLabel.textContent = settings.rotateFavoritesOnly
-        ? "轮换只在收藏中"
-        : "轮换全部场景";
-    }
-    if (els.favoritesCount) {
-      els.favoritesCount.textContent = "已收藏 " + settings.scenes.length;
-    }
   }
 
   function renderStaticOptions() {
     const sceneFragment = document.createDocumentFragment();
-    const favoritesOnly = settings.rotateFavoritesOnly && settings.scenes.length > 0;
-    const bucket = makeEl("div", "scene-bucket");
-    bucket.append(sceneFragment);
-    const sceneEntries = Object.entries(SCENES);
-    const scenesInGroup = (group) => sceneEntries.filter(([key]) => core.getSceneGroup(key) === group);
-    const sceneGroups = [
-      {
-        title: "风景照片",
-        modifier: "photos",
-        entries: scenesInGroup("photos")
-      },
-      {
-        title: "动漫风景",
-        modifier: "anime",
-        entries: scenesInGroup("anime")
-      },
-      {
-        title: "中式",
-        modifier: "chinese",
-        entries: scenesInGroup("chinese")
-      },
-      {
-        title: "动态壁纸",
-        modifier: "live",
-        entries: scenesInGroup("live")
-      },
-      {
-        title: "渐变场景",
-        modifier: "gradients",
-        entries: scenesInGroup("gradients")
-      }
-    ];
-    for (const group of sceneGroups) {
-      if (!group.entries.length) continue;
-      const wrapper = makeEl("div", "scene-group");
-      wrapper.append(makeEl("p", "scene-group-title", group.title));
-      const grid = makeEl(
-        "div",
-        "scene-grid scene-grid--" + group.modifier
-      );
-      for (const [key, scene] of group.entries) {
-        const hasVideo = Boolean(sceneVideoSource(key, scene, false));
-        const chinese = core.getSceneGroup(key) === "chinese";
-        let tileClass = "scene-tile";
-        if (scene.anime) tileClass += " scene-tile--anime";
-        if (chinese) tileClass += " scene-tile--chinese";
-        if (hasVideo) tileClass += " scene-tile--video";
-        if (scene.subject) tileClass += " scene-tile--subject";
-        const label = makeEl("label", tileClass);
-        const input = document.createElement("input");
-        input.type = "radio";
-        input.name = "scene-option";
-        input.value = key;
-        input.className = "sr-only";
+    for (const [key, scene] of Object.entries(SCENES)) {
+      const tile = makeEl("div", "scene-tile");
+      tile.dataset.key = key;
+      const label = makeEl("label", "scene-choice");
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "scene-option";
+      input.value = key;
+      input.className = "sr-only";
+      input.setAttribute("aria-label", scene.name + (scene.anime ? "，动态壁纸" : ""));
 
-        const thumb = makeEl("span", "scene-thumb");
-        thumb.style.backgroundImage = scene.preview;
-        if (scene.live) {
-          thumb.append(makeEl("span", "scene-live-badge", "动态"));
-        }
-        if (scene.anime) {
-          thumb.append(
-            makeEl(
-              "span",
-              "scene-live-badge scene-anime-badge",
-              hasVideo ? "动图" : chinese ? "中式" : "动漫"
-            )
-          );
-          const preview = createAnimeThumbPreview(scene.anime, thumb);
-          if (preview) {
-            thumb.append(preview.canvas);
-            ANIME_THUMB_FX.push({ fx: preview.fx });
-          }
-          if (hasVideo) {
-            const videoPreview = createVideoThumbPreview(key, scene, thumb);
-            if (videoPreview) VIDEO_FX.push(videoPreview);
-          }
-        }
-        const tick = makeEl("span", "scene-tick");
-        tick.append(makeIcon("check"));
-        thumb.append(tick);
-        thumb.append(createFavoriteButton(key, scene));
-        const name = makeEl("span", "scene-name", scene.name);
-
-        label.append(input, thumb, name);
-        grid.append(label);
+      const thumb = makeEl("span", "scene-thumb");
+      thumb.setAttribute("aria-hidden", "true");
+      thumb.style.backgroundImage = scene.preview;
+      if (scene.video) createVideoThumbPreview(thumb);
+      if (scene.anime) {
+        const badge = makeEl("span", "scene-dynamic", "动态");
+        badge.prepend(makeIcon("sparkles"));
+        thumb.append(badge);
       }
-      wrapper.append(grid);
-      sceneFragment.append(wrapper);
+      const tick = makeEl("span", "scene-tick");
+      tick.append(makeIcon("check"));
+      label.append(input, thumb, makeEl("span", "scene-name", scene.name), tick);
+      tile.append(label, createFavoriteButton(key, scene));
+      tile.addEventListener("pointerenter", event => {
+        if (event.pointerType !== "touch") startPreview(tile, scene);
+      });
+      tile.addEventListener("focusin", event => {
+        if (event.target.matches(":focus-visible")) startPreview(tile, scene);
+      });
+      const leave = () => {
+        if (activePreview?.tile === tile) stopPreview();
+      };
+      tile.addEventListener("pointerleave", leave);
+      tile.addEventListener("focusout", leave);
+      sceneFragment.append(tile);
     }
-    els.sceneOptions.replaceChildren(bucket);
-    updateFavoritesSection();
-    updateFavoritesUI();
-    syncAnimeThumbFx();
+    els.sceneOptions.replaceChildren(sceneFragment);
 
     const engineFragment = document.createDocumentFragment();
     for (const [key, engine] of Object.entries(ENGINES)) {
@@ -2767,11 +2646,12 @@
     closeSuggestions();
     closeEngineMenu();
     resetResetConfirm();
+    // Build the grid once on demand. Rebuilding would orphan active previews.
+    if (!els.sceneOptions.childElementCount) renderStaticOptions();
     if (!els.settingsDialog.open) els.settingsDialog.showModal();
     placeToast();
     els.openSettings.setAttribute("aria-expanded", "true");
     syncControls();
-    syncAnimeThumbFx();
   }
 
   function closeSettings() {
@@ -2922,8 +2802,6 @@
 
   function bindEvents() {
     // Search
-    bindGlare(els.searchForm);
-    bindGlare(els.quoteBlock);
     els.searchForm.addEventListener("submit", (event) => {
       event.preventDefault();
       handleSearch();
@@ -2932,7 +2810,6 @@
       els.searchForm.classList.remove("is-shaking");
     });
     els.query.addEventListener("input", () => {
-      syncSearchHint();
       if (!queryComposing) refreshSuggestions();
     });
     els.query.addEventListener("compositionstart", () => {
@@ -2941,7 +2818,6 @@
     });
     els.query.addEventListener("compositionend", () => {
       queryComposing = false;
-      syncSearchHint();
       refreshSuggestions();
     });
     els.query.addEventListener("focus", refreshSuggestions);
@@ -2977,7 +2853,6 @@
       if (event.key === "Escape" && !engineMenuOpen) {
         if (els.query.value) {
           els.query.value = "";
-          syncSearchHint();
           closeSuggestions();
           event.preventDefault();
         } else {
@@ -3175,7 +3050,7 @@
       els.openSettings.setAttribute("aria-expanded", "false");
       resetResetConfirm();
       placeToast();
-      syncAnimeThumbFx();
+      stopPreview();
     });
     els.settingsDialog.addEventListener("click", (event) => {
       if (event.target === els.settingsDialog) closeSettings();
@@ -3188,6 +3063,28 @@
       ) {
         resetResetConfirm();
       }
+    });
+
+    $("settings-nav").addEventListener("click", event => {
+      const button = event.target.closest("[data-view]");
+      if (!button || button.getAttribute("aria-pressed") === "true") return;
+      stopPreview();
+      for (const tab of $("settings-nav").children) {
+        tab.setAttribute("aria-pressed", String(tab === button));
+      }
+      $("scene-heading").textContent = button.dataset.view === "wallpapers" ? "背景画廊" : button.textContent.trim();
+      for (const section of els.settingsDialog.querySelectorAll("[data-section]")) {
+        section.hidden = section.dataset.section !== button.dataset.view;
+      }
+      els.settingsDialog.querySelector(".sheet-body").scrollTop = 0;
+    });
+
+    els.sceneFilters.addEventListener("click", event => {
+      const button = event.target.closest("[data-filter]");
+      if (!button) return;
+      stopPreview();
+      galleryFilter = button.dataset.filter;
+      updateGallery();
     });
 
     // Scene / engine radio groups
@@ -3244,10 +3141,6 @@
       document.documentElement.dataset.motion = settings.motion
         ? "on"
         : "off";
-      document.documentElement.dataset.pointer = settings.motion
-        ? "on"
-        : "off";
-      if (liveWallpaper) liveWallpaper.setMotion(settings.motion);
       syncAnimeFx();
       void persistNow();
     });
@@ -3331,7 +3224,7 @@
       els.sceneVeil.addEventListener("input", () => {
         const value = Number(els.sceneVeil.value);
         settings.sceneVeil = value;
-        document.documentElement.dataset.veil = String(value);
+        document.documentElement.dataset.sceneVeil = String(value);
         document.documentElement.style.setProperty("--scene-veil", String(value / 100));
         document.documentElement.style.setProperty(
           "--scene-veil-alpha",
@@ -3358,24 +3251,10 @@
     }
 
     // v0.15: favourite scenes
-    if (els.toggleFavoritesOnly) {
-      els.toggleFavoritesOnly.addEventListener("click", () => {
-        settings.rotateFavoritesOnly = !settings.rotateFavoritesOnly;
-        syncControls();
-        updateFavoritesSection();
-        syncRotation();
-        void persistNow();
-      });
-    }
     if (els.toggleRotateFavorites) {
       els.toggleRotateFavorites.addEventListener("change", () => {
         settings.rotateFavoritesOnly = els.toggleRotateFavorites.checked;
-        if (els.toggleFavoritesOnly) {
-          els.toggleFavoritesOnly.setAttribute("aria-pressed", settings.rotateFavoritesOnly ? "true" : "false");
-        }
-        if (els.toggleFavoritesOnlyLabel) {
-          els.toggleFavoritesOnlyLabel.textContent = settings.rotateFavoritesOnly ? "轮换只在收藏中" : "轮换全部场景";
-        }
+        updateFavoritesUI();
         syncRotation();
         void persistNow();
       });
@@ -3472,10 +3351,12 @@
       void handleToastAction();
     });
 
-    // Video wallpapers (v0.12): a missing mp4 fires `error` and the page
-    // silently keeps the still image + Canvas effects; a video that starts
-    // playing takes over and pauses the Canvas layer.
+    // Use the poster under the animated details until the video has a frame.
+    // On failure the same effects keep running over the still artwork.
     if (els.wallpaperVideo) {
+      // Use explicit play/pause so loading a new source respects motion settings.
+      els.wallpaperVideo.autoplay = false;
+      reducedMotion.addEventListener("change", syncAnimeFx);
       els.wallpaperVideo.addEventListener("loadeddata", handleVideoReady);
       els.wallpaperVideo.addEventListener("canplay", handleVideoReady);
       els.wallpaperVideo.addEventListener("playing", handleVideoReady);
@@ -3483,18 +3364,6 @@
     }
 
     // Lifecycle
-    window.addEventListener(
-      "pointermove",
-      (event) => {
-        if (event.pointerType === "touch" || !settings.motion) return;
-        pointerLight.x = event.clientX;
-        pointerLight.y = event.clientY;
-        if (!pointerLight.frame) {
-          pointerLight.frame = requestAnimationFrame(paintPointerLight);
-        }
-      },
-      { passive: true }
-    );
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         if (saveTimer) {
@@ -3528,8 +3397,6 @@
     window.addEventListener("pageshow", () => {
       updateClock();
       scheduleClock();
-      syncSearchHint();
-      syncLiveWallpaper();
       syncAnimeFx();
       if (!document.querySelector("dialog[open]")) {
         requestAnimationFrame(() => {
@@ -3549,7 +3416,7 @@
     const keys = sceneCycleKeys();
     const index = keys.indexOf(settings.scene);
     const nextKey = keys[(index + 1) % keys.length];
-    preloadScenePhoto(nextKey);
+    prefetchedPhoto = loadSceneImage(nextKey);
   }
 
   function scheduleIdle(callback) {
@@ -3570,14 +3437,11 @@
   }
 
   async function init() {
-    liveWallpaper = liveApi.createLiveWallpaper(els.liveCanvas);
     animeFxApi = animeApi || null;
     animeFx = animeFxApi ? animeFxApi.createAnimeFx(els.animeCanvas) : null;
     renderEngineMenu();
-    renderStaticOptions();
     renderQuote();
     bindEvents();
-    syncSearchHint();
     subscribeStorage();
 
     // Paint immediately with the last synced settings (mirrored into
@@ -3589,13 +3453,6 @@
     updateClock();
     scheduleClock();
     renderNotes();
-
-    // Heavy, non-critical DOM (scene grid, settings radio group) is built
-    // during idle time so the first paint is not blocked.
-    scheduleIdle(() => {
-      renderStaticOptions();
-      renderEngineMenu();
-    });
 
     try {
       const raw = await readStored();
@@ -3615,21 +3472,19 @@
       })
     ]);
 
-    let shouldSave = false;
+    // A synced setting can reference media that exists only on another device.
+    // Fall back locally without resetting the original device's selection.
     if (settings.backgroundMode === "custom" && !wallpapers.record) {
       settings.backgroundMode = "scene";
-      shouldSave = true;
     }
     if (settings.backgroundMode === "custom-video" && !customVideo.record) {
       settings.backgroundMode = "scene";
-      shouldSave = true;
     }
 
     applyState({ renderShortcuts: true });
     updateClock();
     scheduleClock();
     renderNotes();
-    if (shouldSave) void persistNow();
     requestAnimationFrame(() => els.query.focus({ preventScroll: true }));
   }
 

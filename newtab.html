@@ -12,6 +12,9 @@
   </head>
   <body>
     <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-mirage" viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 23 13.2 7.5q2-3 4 0L25 19M19.6 11l3.3-5.3q2.1-3.3 4.3 0L37 21.5M3 23c10-1.5 13.6 4 23.2.5L37 21.5M10 28q9 3 20-.5"/>
+      </symbol>
       <symbol id="i-sliders" viewBox="0 0 24 24">
         <path d="M4 7h7M16 7h4M4 17h1M10 17h10M4 12h4M13 12h7"/>
         <circle cx="13.5" cy="7" r="2.2"/>
@@ -105,41 +108,31 @@
         <rect x="3" y="5" width="13" height="14" rx="2.5"/>
         <path d="m16 10 5-3v10l-5-3"/>
       </symbol>
-      <symbol id="i-play" viewBox="0 0 24 24">
-        <path d="M8 5.5v13l10.5-6.5L8 5.5Z"/>
-      </symbol>
+      <symbol id="i-appearance" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.3"/><path d="M9.5 4.1 10 2h4l.5 2.1 1.8.8 2-.9 2.7 2.8-.9 2 .8 1.7 2.1.5v3l-2.1.5-.8 1.7.9 2-2.7 2.8-2-.9-1.8.8L14 23h-4l-.5-2.1-1.8-.8-2 .9L3 18.2l.9-2-.8-1.7L1 14v-3l2.1-.5.8-1.7-.9-2L5.7 4l2 .9Z"/></symbol>
     </svg>
 
     <div class="backdrop" aria-hidden="true">
-      <div class="scene">
-        <div class="orbs">
-          <span class="orb orb-a"></span>
-          <span class="orb orb-b"></span>
-          <span class="orb orb-c"></span>
-          <span class="orb orb-d"></span>
-        </div>
-      </div>
-      <canvas id="live-canvas" class="live-canvas" aria-hidden="true"></canvas>
+      <div class="scene"></div>
       <img id="wallpaper-image" class="wallpaper-image" alt="" decoding="async">
       <video id="wallpaper-video" class="scene-video" autoplay muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
       <canvas id="anime-canvas" class="anime-canvas" aria-hidden="true"></canvas>
+      <div id="scene-previous" class="scene-previous" hidden></div>
       <div class="scene-shade"></div>
       <div class="scene-atmosphere" aria-hidden="true"></div>
-      <div class="pointer-light" aria-hidden="true"></div>
-      <div class="grain"></div>
     </div>
 
     <div class="app">
       <header class="topbar">
-        <div class="brand glass-chip" aria-label="雾屿 Mirage">
-          <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand">
+          <svg class="brand-mark" aria-hidden="true" viewBox="0 0 40 32"><use href="#i-mirage"></use></svg>
           <span class="brand-name">雾屿</span>
-          <span class="brand-latin" aria-hidden="true">MIRAGE</span>
         </div>
         <div class="topbar-actions">
           <button id="scene-switch" class="scene-switch" type="button" aria-label="切换场景，当前为 雪湖" title="换一张风景">
             <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>
             <span id="scene-switch-label">雪湖</span>
+            <svg class="icon next" aria-hidden="true"><use href="#i-shuffle"></use></svg>
           </button>
           <button id="open-help" class="icon-button" type="button" aria-label="查看快捷键说明" title="快捷键说明（?）" aria-haspopup="dialog" aria-expanded="false">
             <svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg>
@@ -162,12 +155,12 @@
                 <span id="greeting">你好</span>
                 <span class="eyebrow-dot" aria-hidden="true"></span>
                 <span id="date-label"></span>
+                <span id="lunar-label" class="lunar-line" aria-live="off"></span>
               </p>
               <time id="clock" class="clock" datetime="">
                 <span id="clock-period" class="clock-period" hidden></span>
                 <span id="clock-main" class="clock-main"><span id="clock-hours">--</span><span class="clock-colon">:</span><span id="clock-minutes">--</span><span id="clock-seconds" class="clock-seconds" hidden>00</span></span>
               </time>
-              <p id="lunar-label" class="lunar-line" aria-live="off"></p>
             </div>
 
             <form id="search-form" class="search-shell" role="search">
@@ -178,9 +171,8 @@
               </button>
               <span class="search-divider" aria-hidden="true"></span>
               <input id="query" class="search-input" type="text" name="q" role="combobox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autofocus aria-label="搜索网页或输入网址" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false" placeholder="搜索网页，或输入网址">
-              <span class="search-kbd" aria-hidden="true"><kbd>/</kbd></span>
               <button class="search-submit" type="submit" aria-label="搜索" title="搜索">
-                <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
               </button>
               <div id="engine-menu" class="engine-menu" role="menu" aria-label="选择搜索引擎" hidden></div>
               <div id="search-suggestions" class="search-suggestions" role="listbox" aria-label="搜索建议" hidden></div>
@@ -188,49 +180,41 @@
             <p id="prefix-hint" class="prefix-hint" aria-live="polite" hidden></p>
           </div>
 
-            <div id="shortcuts-section" class="shortcuts-wrap">
-              <div class="shortcut-divider" aria-hidden="true"></div>
-              <h2 class="sr-only">快捷入口</h2>
-              <div id="shortcuts" class="shortcuts"></div>
-            </div>
-
-            <section id="notes-block" class="notes-block" aria-label="便签" hidden>
-              <div class="notes-head">
-                <span class="notes-title">
-                  <svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg>
-                  便签
-                </span>
-                <button id="notes-clear-done" class="notes-clear" type="button" title="清除已完成" hidden>清除已完成</button>
-              </div>
-              <ul id="notes-list" class="notes-list"></ul>
-              <form id="notes-form" class="notes-form" autocomplete="off">
-                <input id="notes-input" class="notes-input" type="text" maxlength="200" placeholder="写点待办，回车添加…" aria-label="新增便签">
-                <button class="notes-add" type="submit" aria-label="添加便签" title="添加">
-                  <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
-                </button>
-              </form>
-            </section>
-        </section>
-
-        <section id="quote-block" class="quote-block" aria-label="随机诗句">
-          <span class="quote-mark quote-mark--open" aria-hidden="true">“</span>
-          <div class="quote-copy" aria-live="polite" aria-atomic="true">
-            <blockquote id="quote-text" class="quote-text"></blockquote>
-            <p class="quote-meta">
-              <span class="quote-rule" aria-hidden="true"></span>
-              <span id="quote-kind" class="quote-kind"></span>
-              <span id="quote-source" class="quote-source"></span>
-            </p>
+          <div id="shortcuts-section" class="shortcuts-wrap">
+            <h2 class="sr-only">快捷入口</h2>
+            <div id="shortcuts" class="shortcuts"></div>
           </div>
-          <span class="quote-mark quote-mark--close" aria-hidden="true">”</span>
-          <button id="quote-refresh" class="quote-refresh" type="button" title="换一句" aria-label="随机换一句">
-            <svg class="icon" aria-hidden="true"><use href="#i-shuffle"></use></svg>
-          </button>
+
+          <section id="notes-block" class="notes-block" aria-label="便签" hidden>
+            <div class="notes-head">
+              <span class="notes-title">
+                <svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg>
+                便签
+              </span>
+              <button id="notes-clear-done" class="notes-clear" type="button" title="清除已完成" hidden>清除已完成</button>
+            </div>
+            <ul id="notes-list" class="notes-list"></ul>
+            <form id="notes-form" class="notes-form" autocomplete="off">
+              <input id="notes-input" class="notes-input" type="text" maxlength="200" placeholder="写点待办，回车添加…" aria-label="新增便签">
+              <button class="notes-add" type="submit" aria-label="添加便签" title="添加">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+              </button>
+            </form>
+          </section>
         </section>
       </main>
 
-      <footer class="page-foot">
-        <span>不收集数据 · 设置随 Chrome 同步</span>
+      <footer id="quote-block" class="quote-block" hidden aria-label="随机诗句">
+        <div class="quote-copy" aria-live="polite" aria-atomic="true">
+          <blockquote id="quote-text" class="quote-text"></blockquote>
+          <p class="quote-meta">
+            <span id="quote-kind" class="sr-only"></span>
+            <span id="quote-source" class="quote-source"></span>
+          </p>
+        </div>
+        <button id="quote-refresh" class="quote-refresh" type="button" title="换一句" aria-label="随机换一句">
+          <svg class="icon" aria-hidden="true"><use href="#i-shuffle"></use></svg>
+        </button>
       </footer>
     </div>
 
@@ -238,7 +222,6 @@
       <form id="shortcut-form" class="modal-card" novalidate>
         <div class="modal-head">
           <div>
-            <p class="sheet-kicker">Quick link</p>
             <h2 id="shortcut-dialog-title">添加快捷方式</h2>
           </div>
           <button id="close-shortcut-dialog" class="icon-button modal-close" type="button" aria-label="关闭">
@@ -265,7 +248,6 @@
       <div class="modal-card">
         <div class="modal-head">
           <div>
-            <p class="sheet-kicker">Shortcuts</p>
             <h2 id="help-dialog-title">快捷键</h2>
           </div>
           <button id="close-help-dialog" class="icon-button modal-close" type="button" aria-label="关闭快捷键说明">
@@ -278,33 +260,42 @@
 
     <dialog id="settings-dialog" class="sheet-dialog" aria-labelledby="settings-title">
       <div class="sheet-panel">
-        <header class="sheet-head">
-          <div>
-            <p class="sheet-kicker">Preferences</p>
-            <h2 id="settings-title">设置</h2>
+        <div class="settings-side">
+          <h2 id="settings-title">设置</h2>
+          <div id="settings-nav" role="group" aria-label="设置分类">
+            <button type="button" data-view="wallpapers" aria-pressed="true"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 40 32"><use href="#i-mirage"></use></svg>壁纸</button>
+            <button type="button" data-view="appearance" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-appearance"></use></svg>外观</button>
+            <button type="button" data-view="search" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>搜索</button>
+            <button type="button" data-view="general" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-gear"></use></svg>通用</button>
           </div>
+          <span class="side-brand" aria-hidden="true"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 40 32"><use href="#i-mirage"></use></svg>雾屿</span>
+        </div>
+        <header class="sheet-head">
+          <h3 id="scene-heading">背景画廊</h3>
+          <span id="scene-current" class="sr-only" aria-live="polite"></span>
           <button id="close-settings" class="icon-button sheet-close" type="button" aria-label="关闭设置">
             <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
           </button>
         </header>
         <div class="sheet-body">
-          <section class="sheet-section" aria-labelledby="scene-heading">
-            <div class="section-heading">
-              <h3 id="scene-heading">场景</h3>
-              <p>挑一张风景，或让画面流动起来。悬停缩略图可收藏常用场景。</p>
+          <section class="sheet-section" data-section="wallpapers" aria-labelledby="scene-heading">
+            <div class="gallery-toolbar">
+              <div id="scene-filters" class="scene-filters" role="group" aria-label="筛选背景">
+                <button type="button" data-filter="all" aria-pressed="true">全部</button>
+                <button type="button" data-filter="favorites" aria-pressed="false">收藏<span id="favorites-count"></span></button>
+              </div>
+              <label id="toggle-favorites-only" class="favorite-toggle" title="只切换收藏的场景，收藏为空时切换全部场景">
+                仅轮换收藏
+                <input id="toggle-rotate-favorites" class="switch" type="checkbox">
+              </label>
             </div>
-            <button id="toggle-favorites-only" class="scene-fav-toggle" type="button" aria-pressed="false" title="自动轮换只在收藏的场景中循环">
-              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
-              <span id="toggle-favorites-only-label">轮换只在收藏中</span>
-              <span id="favorites-count" class="scene-fav-count">已收藏 0</span>
-            </button>
-            <div id="scene-options" class="scene-groups" role="radiogroup" aria-label="背景场景"></div>
+            <div id="scene-options" class="scene-grid" role="radiogroup" aria-label="背景场景"></div>
+            <p id="scene-empty" class="scene-empty" hidden>还没有收藏。点击背景右上角的星标即可收藏。</p>
           </section>
 
-          <section class="sheet-section">
+          <section class="sheet-section custom-section" data-section="wallpapers">
             <div class="section-heading">
               <h3>自定义背景</h3>
-              <p>也可以换成自己的照片。</p>
             </div>
             <div class="custom-card">
               <div id="wallpaper-thumb" class="custom-thumb" aria-hidden="true">
@@ -335,11 +326,11 @@
                   <strong>自定义视频</strong>
                   <span id="custom-video-active" class="active-tag" hidden>使用中</span>
                 </div>
-                <p id="custom-video-meta" class="custom-meta">MP4、WebM，最大 48 MB；循环播放，仅保存在本机</p>
+                <p id="custom-video-meta" class="custom-meta">MP4、WebM，最大 48 MB，可循环播放</p>
                 <div class="custom-actions">
                   <button id="custom-video-use" class="mini-button mini-primary" type="button" hidden>使用这段</button>
                   <button id="custom-video-upload" class="mini-button" type="button">
-                    <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+                    <svg class="icon" aria-hidden="true"><use href="#i-video"></use></svg>
                     <span id="custom-video-upload-label">上传视频</span>
                   </button>
                   <button id="custom-video-remove" class="mini-button mini-danger" type="button" hidden>移除</button>
@@ -348,7 +339,7 @@
             </div>
           </section>
 
-          <section class="sheet-section">
+          <section class="sheet-section" data-section="appearance" hidden>
             <div class="section-heading">
               <h3>质感</h3>
               <p>背景本身保持清晰，只调节卡片玻璃与遮罩的轻重。</p>
@@ -376,16 +367,16 @@
               <input id="scene-dim" class="range" type="range" min="0" max="60" step="1" value="12">
             </div>
             <label class="switch-row">
-              <span class="switch-copy"><strong>背景动效</strong><small>让光斑缓慢流动，播放动态壁纸与视频</small></span>
+              <span class="switch-copy"><strong>背景动效</strong><small>播放视频壁纸和插画动效</small></span>
               <input id="toggle-motion" class="switch" type="checkbox">
             </label>
             <label class="switch-row">
-              <span class="switch-copy"><strong>流畅模式</strong><small>关闭毛玻璃模糊、视频背景不叠加 Canvas 粒子层，优先保证滚动与输入流畅</small></span>
+              <span class="switch-copy"><strong>流畅模式</strong><small>降低玻璃模糊强度，减轻视频播放时的负担</small></span>
               <input id="toggle-smooth" class="switch" type="checkbox" checked>
             </label>
           </section>
 
-          <section class="sheet-section">
+          <section class="sheet-section" data-section="search" hidden>
             <div class="section-heading">
               <h3>默认搜索引擎</h3>
               <p>搜索框会优先使用它。</p>
@@ -393,7 +384,7 @@
             <div id="engine-options" class="engine-options" role="radiogroup" aria-label="默认搜索引擎"></div>
           </section>
 
-          <section class="sheet-section" aria-labelledby="suggestions-heading">
+          <section class="sheet-section" data-section="search" hidden aria-labelledby="suggestions-heading">
             <div class="section-heading">
               <h3 id="suggestions-heading">搜索联想</h3>
               <p>随输入给出可能的搜索词，全部在本机生成。</p>
@@ -415,13 +406,13 @@
             </button>
           </section>
 
-          <section class="sheet-section">
+          <section class="sheet-section" data-section="appearance" hidden>
             <div class="section-heading">
               <h3>显示内容</h3>
-              <p>只留下你真正需要的。</p>
+              <p>选择新标签页上显示的内容。</p>
             </div>
             <label class="switch-row">
-              <span class="switch-copy"><strong>显示时钟</strong><small>在面板上方显示当前时间</small></span>
+              <span class="switch-copy"><strong>显示时钟</strong><small>同时显示日期和问候</small></span>
               <input id="toggle-clock" class="switch" type="checkbox">
             </label>
             <label class="switch-row">
@@ -437,11 +428,11 @@
               <input id="toggle-shortcuts" class="switch" type="checkbox">
             </label>
             <label class="switch-row">
-              <span class="switch-copy"><strong>显示随机诗句</strong><small>每次打开随机换一句，可随时点按切换</small></span>
+              <span class="switch-copy"><strong>随机诗句</strong><small>在首页底部显示诗句和出处，可点击右侧图标换一句</small></span>
               <input id="toggle-quote" class="switch" type="checkbox">
             </label>
             <label class="switch-row">
-              <span class="switch-copy"><strong>显示农历与节气</strong><small>在时钟下方显示农历日期与当天节气</small></span>
+              <span class="switch-copy"><strong>显示农历与节气</strong><small>在日期旁显示农历与节气</small></span>
               <input id="toggle-lunar" class="switch" type="checkbox">
             </label>
             <label class="switch-row">
@@ -450,18 +441,10 @@
             </label>
           </section>
 
-          <section class="sheet-section">
-            <div class="section-heading">
-              <h3>壁纸轮换</h3>
-              <p>定时自动换一张风景，按内置顺序循环。开启「轮换只在收藏中」后只会在你收藏的场景里切换。</p>
-            </div>
+          <section class="sheet-section rotation-section" data-section="wallpapers">
             <label class="switch-row">
-              <span class="switch-copy"><strong>自动轮换壁纸</strong><small>标签页处于前台时生效，自定义背景不会被打断</small></span>
+              <strong>自动轮换壁纸</strong>
               <input id="toggle-rotate" class="switch" type="checkbox">
-            </label>
-            <label class="switch-row">
-              <span class="switch-copy"><strong>轮换只在收藏中</strong><small>只轮换星标收藏的场景；没有收藏时仍按全部场景轮换</small></span>
-              <input id="toggle-rotate-favorites" class="switch" type="checkbox">
             </label>
             <label class="range-label" for="rotate-interval">
               <span>轮换间隔</span>
@@ -476,7 +459,7 @@
             </label>
           </section>
 
-          <section class="sheet-section">
+          <section class="sheet-section" data-section="general" hidden>
             <div class="section-heading">
               <h3>快捷键</h3>
               <p>不占用输入框的键盘操作。</p>
@@ -492,7 +475,7 @@
             </div>
           </section>
 
-          <section class="sheet-section">
+          <section class="sheet-section" data-section="general" hidden>
             <div class="section-heading">
               <h3>数据与备份</h3>
               <p>换设备时带上你的偏好与快捷入口。</p>
@@ -511,7 +494,7 @@
             <p class="sheet-note">设置通过 Chrome 同步；自定义背景、最近搜索与便签只保存在本机，不包含在导出文件中。导入或恢复后，可以在提示条上撤销。</p>
           </section>
 
-          <p class="sheet-version">雾屿 Mirage · v0.15.2<br>诗词典藏均取自公版古籍，不收集数据，也没有账号。</p>
+          <p class="sheet-version" data-section="general" hidden>雾屿 Mirage · v0.18.0<br>诗词典藏均取自公版古籍，不收集数据，也没有账号。</p>
         </div>
       </div>
     </dialog>
@@ -528,7 +511,6 @@
     <script src="lib/quotes.js" defer></script>
     <script src="lib/core.js" defer></script>
     <script src="lib/suggest.js" defer></script>
-    <script src="lib/live-wallpaper.js" defer></script>
     <script src="lib/anime-fx.js" defer></script>
     <script src="newtab.js" defer></script>
   </body>
